@@ -1,1010 +1,2197 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PhotoLens · 手机相册的"风景照自动分类" —— 看得见的神经网络</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>作业三 · 27 声纹识别 —— 你的声音是一串数字指纹</title>
 <style>
-  :root {
-    --bg: #0d1117;
-    --panel: #161b22;
-    --panel2: #1c2330;
-    --border: #2d3646;
-    --text: #e6edf3;
-    --muted: #8b96a5;
-    --accent: #58a6ff;
-    --pos: #ff5c5c;
-    --neg: #35c4dc;
-    --ok: #3fb950;
-    --warn: #d29922;
+  :root{
+    --bg:#05080b;
+    --acc:#56e0c0;
+    --acc2:#7aa8ff;
+    --warn:#ffb454;
+    --bad:#ff6b8a;
+    --ink:#e6eef2;
+    --dim:#8fa3af;
+    --dim2:#5f7480;
+    --line:rgba(150,200,220,.12);
+    --mono:ui-monospace,SFMono-Regular,Consolas,"Cascadia Mono",monospace;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-    line-height: 1.6;
-    min-height: 100vh;
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased;overflow-x:hidden;
   }
-  .wrap { max-width: 1280px; margin: 0 auto; padding: 32px 20px 80px; }
-  header { text-align: center; padding: 28px 0 8px; }
-  header h1 {
-    font-size: 2.1rem; letter-spacing: 1px;
-    background: linear-gradient(90deg, #58a6ff, #bc8cff, #ff7b72);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
+  body::before{
+    content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      radial-gradient(900px 620px at 10% -10%, rgba(86,224,192,.10), transparent 62%),
+      radial-gradient(820px 620px at 94% 6%, rgba(90,140,255,.09), transparent 62%),
+      radial-gradient(1100px 700px at 50% 112%, rgba(86,224,192,.05), transparent 62%);
   }
-  header p { color: var(--muted); margin-top: 8px; }
-  .badge {
-    display: inline-block; margin-top: 12px; padding: 4px 14px;
-    border: 1px solid var(--border); border-radius: 999px;
-    color: var(--muted); font-size: .85rem;
+  body::after{
+    content:'';position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.028;
+    background-image:repeating-linear-gradient(0deg, rgba(255,255,255,.85) 0 1px, transparent 1px 3px);
   }
-  h2 {
-    font-size: 1.3rem; margin: 48px 0 6px;
-    display: flex; align-items: center; gap: 10px;
-  }
-  h2 .num {
-    background: var(--panel2); border: 1px solid var(--border);
-    color: var(--accent); border-radius: 8px;
-    width: 32px; height: 32px; display: inline-flex;
-    align-items: center; justify-content: center; font-size: 1rem; flex: none;
-  }
-  .hint { color: var(--muted); font-size: .92rem; margin-bottom: 16px; }
+  ::selection{background:rgba(86,224,192,.28);color:#fff}
+  .wrap{position:relative;z-index:2;max-width:1060px;margin:0 auto;padding:0 22px}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 
-  /* ---- code image ---- */
-  .code-card {
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: 14px; overflow: hidden;
-  }
-  .code-card .bar {
-    display: flex; gap: 8px; align-items: center;
-    padding: 10px 16px; background: var(--panel2);
-    border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--muted);
-  }
-  .dot { width: 11px; height: 11px; border-radius: 50%; }
-  .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
-  .code-card img { display: block; width: 100%; height: auto; }
-  .code-fallback {
-    padding: 40px; text-align: center; color: var(--muted); font-size: .95rem;
-  }
+  /* ---------- hero ---------- */
+  .hero{padding:92px 0 60px}
+  .kicker{font:700 11px/1 var(--mono);letter-spacing:.3em;text-transform:uppercase;color:var(--acc);opacity:.9}
+  h1{font-size:clamp(38px,7.4vw,82px);line-height:1.02;letter-spacing:-.035em;font-weight:800;margin:20px 0 0}
+  h1 em{font-style:normal;color:var(--acc)}
+  .lede{max-width:648px;color:#9db0bb;font-size:16.5px;margin-top:26px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px}
+  .chip{font:600 11.5px/1 var(--mono);letter-spacing:.06em;color:#9fc7c2;
+    border:1px solid rgba(86,224,192,.22);background:rgba(86,224,192,.06);
+    padding:7px 11px;border-radius:999px}
+  #cvHero{width:100%;height:96px;display:block;margin-top:40px;opacity:.85}
 
-  /* ---- lab layout ---- */
-  .lab {
-    display: grid; grid-template-columns: 260px 1fr 1fr; gap: 14px;
-    align-items: stretch;
-  }
-  .panel {
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: 14px; padding: 14px;
-  }
-  .panel h3 {
-    font-size: .95rem; color: var(--accent); margin-bottom: 10px;
-    text-transform: uppercase; letter-spacing: 1px;
-  }
-  .ctrl { margin-bottom: 14px; }
-  .ctrl label {
-    display: flex; justify-content: space-between; font-size: .85rem;
-    color: var(--muted); margin-bottom: 4px;
-  }
-  .ctrl label b { color: var(--text); font-weight: 600; }
-  input[type=range] {
-    width: 100%; accent-color: var(--accent); cursor: pointer;
-  }
-  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .seg button {
-    padding: 7px 4px; font-size: .85rem; border-radius: 8px;
-    border: 1px solid var(--border); background: var(--panel2);
-    color: var(--muted); cursor: pointer; transition: all .15s;
-  }
-  .seg button:hover { border-color: var(--accent); color: var(--text); }
-  .seg button.on { background: #1f3a5f; color: #fff; border-color: var(--accent); }
-  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
-  .btn {
-    padding: 10px; border-radius: 10px; border: none; cursor: pointer;
-    font-size: .9rem; font-weight: 600; transition: filter .15s, transform .05s;
-  }
-  .btn:active { transform: scale(.97); }
-  .btn.primary { background: #238636; color: #fff; }
-  .btn.primary:hover { filter: brightness(1.15); }
-  .btn.ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--border); }
-  .btn.ghost:hover { border-color: var(--accent); }
-  .chk { display: flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); cursor: pointer; margin-top: 8px; }
-  .chk input { accent-color: var(--accent); }
-  .stat-line { font-size: .82rem; color: var(--muted); margin-top: 6px; display: flex; justify-content: space-between; }
-  .stat-line b { color: var(--text); font-variant-numeric: tabular-nums; }
+  /* ---------- sections ---------- */
+  section.sec{padding:74px 0;border-top:1px solid rgba(140,190,220,.10);position:relative}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:10px;flex-wrap:wrap}
+  .sec-idx{font:700 11px/1 var(--mono);letter-spacing:.24em;color:var(--acc)}
+  .sec-title{font-size:clamp(23px,3.3vw,33px);font-weight:700;letter-spacing:-.015em;margin:0;line-height:1.2}
+  .sec-sub{color:#8fa3af;margin:10px 0 30px;max-width:740px;font-size:15px}
 
-  canvas { display: block; width: 100%; border-radius: 10px; touch-action: none; }
-  .canvas-box { position: relative; }
-  .tag {
-    position: absolute; top: 8px; left: 10px; font-size: .78rem;
-    color: var(--muted); pointer-events: none;
-  }
-  #weightPanel {
-    position: absolute; right: 12px; bottom: 12px; width: 230px;
-    background: rgba(22,27,34,.95); border: 1px solid var(--border);
-    border-radius: 12px; padding: 12px; display: none; backdrop-filter: blur(4px);
-    font-size: .85rem;
-  }
-  #weightPanel.show { display: block; }
-  #weightPanel .wp-title { color: var(--warn); margin-bottom: 6px; }
-  .legend { display: flex; gap: 14px; font-size: .8rem; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
-  .legend span::before {
-    content: ""; display: inline-block; width: 10px; height: 10px;
-    border-radius: 3px; margin-right: 5px; vertical-align: -1px;
-  }
-  .legend .lp::before { background: var(--pos); }
-  .legend .ln::before { background: var(--neg); }
-  footer { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 60px; }
-  /* ---- 演示模式 ---- */
-  .demo-grid { display: grid; grid-template-columns: 250px 1fr 235px; gap: 14px; align-items: start; }
-  .demo-col h3 { font-size: .9rem; color: var(--accent); margin-bottom: 10px; }
-  .demo-layertitle { font-size: .78rem; color: var(--muted); margin: 6px 0; letter-spacing: 1px; }
-  .det-card {
-    background: var(--panel2); border: 1px solid var(--border);
-    border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-size: .8rem;
-    animation: cardIn .25s ease;
-  }
-  @keyframes cardIn { from { opacity: 0; transform: translateY(4px); } }
-  .det-name { font-weight: 700; margin-bottom: 2px; }
-  .det-calc { color: var(--muted); font-size: .72rem; font-variant-numeric: tabular-nums; }
-  .det-barwrap { position: relative; height: 8px; background: #0d1117; border-radius: 4px; margin: 6px 0 3px; overflow: hidden; }
-  .bar-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--border); }
-  .det-barfill { position: absolute; top: 1px; bottom: 1px; border-radius: 4px; transition: all .12s; }
-  .det-act { color: var(--muted); font-size: .72rem; font-variant-numeric: tabular-nums; }
-  .out-big { font-size: 2.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .out-barwrap { height: 12px; background: #0d1117; border-radius: 6px; overflow: hidden; margin: 8px 0; }
-  .out-barfill { height: 100%; background: linear-gradient(90deg, #58a6ff, #ffa657); transition: width .12s; }
-  .out-verdict { font-size: .9rem; margin-top: 4px; }
-  .out-warn { color: var(--warn); font-size: .75rem; margin-top: 8px; }
-  #demoPhoto { image-rendering: auto; margin-top: 10px; border-radius: 8px; }
-  @media (max-width: 980px) { .demo-grid { grid-template-columns: 1fr; } }
-  @media (max-width: 980px) { .lab { grid-template-columns: 1fr; } }
+  .panel{border:1px solid var(--line);border-radius:14px;padding:18px;
+    background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.010))}
+  .panel + .panel{margin-top:14px}
+  .panel-cap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .tag{font:700 10.5px/1 var(--mono);letter-spacing:.14em;color:var(--dim2);
+    border:1px solid var(--line);padding:5px 8px;border-radius:5px}
+  .panel-t{font-weight:650;font-size:15px}
+  .hint{color:var(--dim2);font-size:13px;margin:12px 0 0;line-height:1.7}
+
+  .cv{width:100%;display:block;border-radius:9px;background:#04080b;border:1px solid rgba(150,200,220,.10)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:720px){.grid2{grid-template-columns:1fr}}
+
+  .row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+  .btn{appearance:none;border:1px solid rgba(150,200,220,.18);background:rgba(255,255,255,.03);
+    color:#dbe7ec;font:600 13.5px/1 inherit;padding:10px 15px;border-radius:9px;cursor:pointer;
+    transition:background .16s,border-color .16s,color .16s,transform .1s}
+  .btn:hover{background:rgba(86,224,192,.10);border-color:rgba(86,224,192,.45);color:#eafff8}
+  .btn:active{transform:translateY(1px)}
+  .btn.acc{border-color:rgba(86,224,192,.5);color:#8ff5d8;background:rgba(86,224,192,.08)}
+  .btn.rec{border-color:rgba(255,107,138,.38);color:#ffb0c0}
+  .btn.rec.on{background:rgba(255,107,138,.18);border-color:var(--bad);color:#fff}
+  .btn[disabled]{opacity:.38;pointer-events:none}
+  .btn.sm{padding:7px 11px;font-size:12.5px}
+
+  .meta{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;padding:0;list-style:none;
+    font:13px/1.6 var(--mono);color:var(--dim2)}
+  .meta b{color:#cfe3e8;font-weight:600}
+
+  /* ---------- quiz ---------- */
+  .quiz{margin-top:26px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .qrow{display:grid;grid-template-columns:52px 1fr auto;gap:14px;align-items:center;
+    padding:14px 18px;border-top:1px solid rgba(150,200,220,.08)}
+  .qrow:first-child{border-top:0}
+  .qno{font:700 12px/1 var(--mono);color:var(--dim2);letter-spacing:.1em}
+  .qbody{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .qans{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+  .qres{font:600 12.5px/1.5 var(--mono);color:var(--dim2);min-width:88px;text-align:right}
+  .qres.ok{color:var(--acc)}
+  .qres.no{color:var(--bad)}
+  .qrow.done{background:rgba(255,255,255,.014)}
+
+  /* ---------- cards ---------- */
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+  @media(max-width:780px){.cards{grid-template-columns:1fr}}
+  .vcard{border:1px solid var(--line);border-radius:14px;padding:16px;background:rgba(255,255,255,.022)}
+  .vcard .vh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .vcard .vn{font-weight:650;font-size:14.5px;display:flex;align-items:center;gap:8px}
+  .dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .vcard .vmeta{font:12px/1.7 var(--mono);color:var(--dim2);margin-top:8px;min-height:34px}
+  .empty{border:1px dashed rgba(150,200,220,.20);border-radius:14px;padding:26px 16px;
+    text-align:center;color:var(--dim2);font-size:13.5px}
+
+  /* ---------- threshold ---------- */
+  .thrbox{margin-top:16px}
+  input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:26px;background:transparent;cursor:pointer}
+  input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;
+    background:linear-gradient(90deg,rgba(255,107,138,.55),rgba(255,180,84,.5),rgba(86,224,192,.6))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+    background:#0b1419;border:2px solid var(--acc);margin-top:-7px;box-shadow:0 0 0 4px rgba(86,224,192,.12)}
+  input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:rgba(150,200,220,.3)}
+  input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:#0b1419;
+    border:2px solid var(--acc)}
+
+  .bars{margin-top:6px}
+  .bar-row{display:grid;grid-template-columns:120px 1fr 62px;gap:12px;align-items:center;padding:9px 0;
+    border-top:1px solid rgba(150,200,220,.07)}
+  .bar-row:first-child{border-top:0}
+  .bar-name{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:7px;overflow:hidden}
+  .bar-track{height:8px;border-radius:5px;background:rgba(255,255,255,.06);overflow:hidden;position:relative}
+  .bar-fill{height:100%;border-radius:5px;width:0;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+  .bar-val{font:600 13px/1 var(--mono);color:#cfe3e8;text-align:right}
+
+  .verdict{margin-top:16px;padding:13px 16px;border-radius:11px;border:1px solid var(--line);
+    background:rgba(255,255,255,.022);font-size:14.5px}
+  .verdict.ok{border-color:rgba(86,224,192,.45);background:rgba(86,224,192,.07);color:#a6f7e0}
+  .verdict.no{border-color:rgba(255,180,84,.4);background:rgba(255,180,84,.06);color:#ffd39a}
+
+  /* ---------- experiments ---------- */
+  .exp{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  @media(max-width:780px){.exp{grid-template-columns:1fr}}
+  .exp .panel{margin:0}
+  .expnote{font-size:13.5px;color:#93a7b2;margin-top:12px;line-height:1.7;min-height:56px}
+
+  /* ---------- table ---------- */
+  table{width:100%;border-collapse:collapse;margin-top:20px;font-size:13.5px}
+  th,td{text-align:left;padding:12px 14px;border-bottom:1px solid rgba(150,200,220,.10);vertical-align:top}
+  th{font:700 11.5px/1.4 var(--mono);letter-spacing:.1em;color:var(--dim2);border-bottom-color:rgba(150,200,220,.2)}
+  td:first-child,th:first-child{color:var(--dim2);font:600 12px/1.5 var(--mono);white-space:nowrap}
+  tr td b{color:#e6eef2}
+  .scope{overflow-x:auto}
+
+  ul.limits{list-style:none;padding:0;margin:20px 0 0}
+  ul.limits li{padding:13px 0 13px 26px;border-bottom:1px solid rgba(150,200,220,.08);position:relative;
+    font-size:14.5px;color:#b9c9d2}
+  ul.limits li::before{content:'—';position:absolute;left:0;color:var(--warn);font-family:var(--mono)}
+  ul.limits li b{color:#e6eef2}
+
+  footer{padding:56px 0 70px;border-top:1px solid rgba(140,190,220,.10);
+    color:var(--dim2);font-size:13px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+  .reveal{opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+  .recstate{font:600 12.5px/1 var(--mono);color:var(--bad);min-width:96px}
+  .recmeter{width:88px;height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+  .recmeter i{display:block;height:100%;width:0;background:var(--bad);transition:width .05s linear}
+  .note-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 </style>
 </head>
 <body>
+
 <div class="wrap">
 
-  <header>
-    <h1>PhotoLens · 相册里的"滤镜评审团"</h1>
-    <p>手机相册是怎么判断"这是一张风景照"的？——一群特征探测器，正在学习历史照片的分类规律</p>
-    <span class="badge">纯原生实现 · 无任何依赖 · 单文件 · 适合 GitHub Pages</span>
+  <header class="hero">
+    <div class="kicker">第三篇 · 人工智能应用 · 27</div>
+    <h1>你的声音<br>是一串<em>数字指纹</em></h1>
+    <p class="lede">
+      「听清你说什么」和「听出你是谁」，是两件完全不同的事。
+      这一页不打算用文字介绍声纹识别 —— 它会把一段声音拆成方格、频谱和数字，
+      再让你亲手把其中两个人认错。
+    </p>
+    <div class="chips">
+      <span class="chip">16 kHz</span>
+      <span class="chip">25 ms 分帧</span>
+      <span class="chip">26 个 MEL 带</span>
+      <span class="chip">13 维倒谱</span>
+      <span class="chip">24 维声纹</span>
+      <span class="chip">纯前端计算</span>
+    </div>
+    <canvas id="cvHero"></canvas>
   </header>
 
-  <details style="margin:20px 0 0; background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:14px 18px">
-    <summary style="cursor:pointer; font-weight:600; color:var(--accent)">📖 三分钟看懂：相册的"自动分类"是怎么学会的？</summary>
-    <div style="color:var(--muted); font-size:.92rem; margin-top:10px; display:grid; gap:8px">
-      <p><b style="color:var(--text)">① 结构（一张照片的"过审"流程）</b>：每张照片先被提炼成两个底层特征 —— <b style="color:var(--text)">边缘强度</b>（山峦轮廓有多明显）和 <b style="color:var(--text)">暖色浓度</b>（夕阳/红叶的多巴胺含量）。它们交给第一层"滤镜探测器"：每位探测器只关心自己那点事，"在意程度"就是连线权重（红粗线 = 很在意且加分，蓝粗线 = 很在意且减分）。第二层探测器把第一层的发现组合成更高层的判断。最后<b style="color:var(--text)">汇总输出层</b>综合所有探测器的激活程度，给出"这是风景照的概率"。</p>
-      <p><b style="color:var(--text)">② 训练（给滤镜"校色"）</b>：一开始所有权重都是随机数，分类器瞎猜。每次喂一张历史照片（它的特征 + 相册里人工标注的真实类别"风景 / 非风景"），对比"网络的预测"和"真实标签"，误差<b>反向</b>逐层传回去，告诉每个探测器"你的激活偏了，往这个方向微调一点"——这就是<b style="color:var(--text)">反向传播</b>。成千上万次微调后，探测器们就"长"出了审美。</p>
-      <p><b style="color:var(--text)">③ 玩法</b>：点「开始训练」看判定边界从混沌变清晰；拖左侧的 🔍 探针 = 合成一张新照片（下方会现场画出它的样子！），看每个探测器亮起多少；点连线手动改某位探测器的"在意程度"，看它被训练掰回来。</p>
-    </div>
-  </details>
+  <!-- 01 盲听 ---------------------------------------------------------- -->
+  <section class="sec reveal" id="s1">
+    <div class="sec-head"><span class="sec-idx">01</span><h2 class="sec-title">先用耳朵判一次</h2></div>
+    <p class="sec-sub">
+      下面五组，每组两段声音。听一听，判断是不是同一个人在说话。
+      你的答案会立刻被记下 —— 然后我们再看机器是怎么判的。
+    </p>
 
-  <!-- ================= Part 1: Python 代码 ================= -->
-  <h2><span class="num">1</span>先看代码：Python 实现的 MLP</h2>
-  <p class="hint">下面是用纯 NumPy 手写的多层感知机（正向传播 + 反向传播 + 小批量梯度下降）——相册分类器"给滤镜校色"的数学原型。图片放在本仓库中，文件名默认 <code>mlp_code.png</code>，如果你的图片名不同，改一下下方 <code>src</code> 即可。</p>
-  <div class="code-card">
-    <div class="bar">
-      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-      <span style="margin-left:8px">mlp.py — Multi-Layer Perceptron in NumPy</span>
-    </div>
-    <img src="mlp_code.png" alt="MLP Python 代码"
-         onerror="this.style.display='none';document.getElementById('cfb').style.display='block'">
-    <div class="code-fallback" id="cfb" style="display:none">
-      ⚠️ 未找到 <code>mlp_code.png</code> —— 请把你仓库中的代码图片放到本页面同目录，
-      或修改上面 <code>&lt;img src="..."&gt;</code> 的文件名。
-    </div>
-  </div>
-
-  <!-- ================= Part 2: 交互实验室 ================= -->
-  <h2><span class="num">2</span>再上手玩：亲手拖动这张"照片"</h2>
-  <p class="hint">
-    👆 这不是录制好的动画，而是浏览器里<b>真正在训练</b>的神经网络（与上面 Python 代码同一套算法）。
-    地图上每个点 = 一张历史照片的特征坐标；拖动 🔍 探针，下面会<b>实时合成一张迷你照片</b>给你看，
-    同时右侧每个探测器的亮起程度就是它对这张照片的反应。点连线可<b>手动改某位探测器的"在意程度"</b>。
-  </p>
-
-  <div class="lab">
-    <!-- 控制面板 -->
     <div class="panel">
-      <h3>⚙️ 控制台</h3>
-      <div class="ctrl">
-        <label>数据集</label>
-        <div class="seg" id="datasetSeg">
-          <button data-d="xor" class="on">交叉型相册</button>
-          <button data-d="circle">环形型相册</button>
-          <button data-d="moons">月牙型相册</button>
-          <button data-d="spiral">螺旋型相册</button>
-        </div>
-        <div class="hint" style="font-size:.75rem">💡 不同"相册合集"里 风景照/非风景 的特征分布规律不同，越往下越刁钻。螺旋最难：建议学习率 0.5，没收敛就点「重置权重」换初始化</div>
+      <div class="panel-cap"><span class="tag">LISTEN</span><span class="panel-t">盲听测验</span></div>
+      <div class="row">
+        <span class="hint" style="margin:0">声音由页面实时合成（共振峰模型），不是录音文件。</span>
       </div>
-      <div class="ctrl">
-        <label>探测器数量 <b id="vArch">[2, 6, 6, 1]</b></label>
-        <input type="range" id="hidden" min="2" max="16" value="6">
-        <div class="hint" style="font-size:.75rem">每层配几位"特征探测器"（两层）</div>
+      <div class="quiz" id="quiz"></div>
+      <div class="note-row">
+        <span class="mono" id="quizScore" style="color:var(--dim);font-size:13px">得分 0 / 5</span>
+        <button class="btn sm" id="quizReset">重来</button>
       </div>
-      <div class="ctrl">
-        <label>学习率 <b id="vLr">0.8</b></label>
-        <input type="range" id="lr" min="0.05" max="3" step="0.05" value="0.8">
-      </div>
-      <div class="ctrl">
-        <label>激活函数</label>
-        <div class="seg" id="actSeg">
-          <button data-a="tanh" class="on">tanh</button>
-          <button data-a="sigmoid">sigmoid</button>
-          <button data-a="relu">relu</button>
-        </div>
-      </div>
-      <div class="ctrl">
-        <label>每帧训练步数 <b id="vSteps">3</b></label>
-        <input type="range" id="steps" min="1" max="20" value="3">
-      </div>
-      <div class="btn-row">
-        <button class="btn primary" id="btnTrain">▶ 开始训练</button>
-        <button class="btn ghost" id="btnStep">单步 ▸</button>
-        <button class="btn ghost" id="btnReset">重置权重</button>
-        <button class="btn ghost" id="btnShuffle">换一批数据</button>
-      </div>
-      <label class="chk"><input type="checkbox" id="showGrad" checked> ⚡ 反向传播梯度流动画</label>
-      <label class="chk"><input type="checkbox" id="showBoundary" checked> 🗺️ 实时决策边界热力图</label>
-      <label class="chk"><input type="checkbox" id="showProbe" checked> 🔍 显示可拖拽探针</label>
-
-      <div style="margin-top:14px; border-top:1px solid var(--border); padding-top:10px">
-        <div class="stat-line"><span>已学习轮数</span><b id="sEpoch">0</b></div>
-        <div class="stat-line"><span>分类误差</span><b id="sLoss">—</b></div>
-        <div class="stat-line"><span>照片命中率</span><b id="sAcc">—</b></div>
-        <div class="stat-line"><span>可调参数量</span><b id="sParams">—</b></div>
-      </div>
+      <p class="hint" id="quizFoot">
+        人耳很擅长「认出熟人」，但面对陌生的短语音，准确率往往只比瞎猜好一点 ——
+        因为耳朵其实在判断音高、口音、语气这些很表面的东西。
+      </p>
     </div>
+  </section>
 
-    <!-- 数据画布 -->
+  <!-- 02 原理 ---------------------------------------------------------- -->
+  <section class="sec reveal" id="s2">
+    <div class="sec-head"><span class="sec-idx">02</span><h2 class="sec-title">一段声音，怎样变成指纹</h2></div>
+    <p class="sec-sub">
+      选一段声音作为「样本」，然后跟着它走完整个流水线：波形 → 分帧 → 频谱 → MEL 滤波器组 →
+      倒谱系数 → 声纹向量。每一步都是真的在算，参数可以改，图会立刻重画。
+    </p>
+
     <div class="panel">
-      <h3>🖼️ 特征地图 &amp; 分类判定边界</h3>
-      <div class="canvas-box">
-        <span class="tag">每个点 = 一张历史照片（蓝=非风景 · 橙=风景）· 横纵坐标即两个输入特征</span>
-        <canvas id="dataCv" width="480" height="430"></canvas>
+      <div class="panel-cap"><span class="tag">SOURCE</span><span class="panel-t">选择样本</span>
+        <span class="mono" id="srcName" style="color:var(--dim2);font-size:12.5px">尚未加载</span>
       </div>
-      <div class="legend">
-        <span class="lp">红边：探测器看重的加分特征</span>
-        <span class="ln">蓝边：探测器眼中的减分特征</span>
-        <span>边越粗｜这位探测器越"在意"</span>
+      <div class="row">
+        <button class="btn sm" data-sample="0">▶ 样例 A（低音）</button>
+        <button class="btn sm" data-sample="1">▶ 样例 B（中音）</button>
+        <button class="btn sm" data-sample="2">▶ 样例 C（亮音）</button>
+        <button class="btn sm rec" id="btnRec2">● 用麦克风录一句</button>
+        <label class="btn sm" style="cursor:pointer">
+          上传音频
+          <input type="file" id="fileInput" accept="audio/*" hidden>
+        </label>
       </div>
+      <div class="note-row" id="recRow2" hidden>
+        <span class="recstate" id="recState2">录音中 0.0s</span>
+        <span class="recmeter"><i id="recBar2"></i></span>
+        <span class="hint" style="margin:0">对着麦克风说一句话，3.5 秒后自动停止</span>
+      </div>
+      <ul class="meta" id="srcMeta" style="margin-top:16px"></ul>
     </div>
 
-    <!-- 网络画布 -->
     <div class="panel">
-      <h3>🕸️ 滤镜探测器团队（点击连线 = 改"在意程度"）</h3>
-      <div class="canvas-box">
-        <canvas id="netCv" width="480" height="430"></canvas>
-        <div id="weightPanel">
-          <div class="wp-title" id="wpTitle">连线 W</div>
-          <input type="range" id="wpSlider" min="-4" max="4" step="0.05" value="0">
-          <div class="stat-line"><span>当前值</span><b id="wpVal">0</b></div>
-          <button class="btn ghost" style="width:100%;margin-top:8px;padding:6px" id="wpClose">关闭</button>
-        </div>
+      <div class="panel-cap"><span class="tag">STEP 1</span><span class="panel-t">波形与分帧</span>
+        <span class="mono" style="color:var(--dim2);font-size:12px">每 25 ms 一帧，10 ms 帧移</span>
       </div>
-      <canvas id="lossCv" width="480" height="110" style="margin-top:10px;border:1px solid var(--border)"></canvas>
-      <div class="tag" style="position:static;margin-top:2px">📉 分类误差曲线（越低 = 滤镜团队审美越准）</div>
+      <canvas id="cvWave" class="cv" style="height:132px"></canvas>
+      <p class="hint">
+        声音本身是一条连续的压力曲线，机器没法直接处理。所以先切成一小片一小片 ——
+        每一片 25 毫秒，前后重叠 15 毫秒。竖线就是这些切片的边界。
+      </p>
     </div>
-  </div>
 
-  <!-- ================= Part 3: 演示模式 ================= -->
-  <h2><span class="num">3</span>演示模式：一张照片的完整"过审"过程</h2>
-  <p class="hint">
-    不懂训练也没关系——拖动滑块（或点 🎲 随机生成）造出一张照片的两个特征，
-    然后一步步看它如何流过<b>每一位探测器</b>，最后汇成一个判断。每个探测器都标了它的"人设"和计算式。
-  </p>
-  <div class="panel">
-    <div class="demo-grid">
-      <div class="demo-col">
-        <h3>📥 输入层 · 2 个照片特征</h3>
-        <div class="ctrl">
-          <label>边缘强度 <b id="dvEdge">60%</b></label>
-          <input type="range" id="demoEdge" min="0" max="100" value="60">
-          <div class="hint" style="font-size:.7rem">轮廓 / 山峦分明的程度</div>
-        </div>
-        <div class="ctrl">
-          <label>暖色浓度 <b id="dvWarm">70%</b></label>
-          <input type="range" id="demoWarm" min="0" max="100" value="70">
-          <div class="hint" style="font-size:.7rem">夕阳 / 红叶的暖色占比</div>
-        </div>
-        <button class="btn ghost" id="demoRandom" style="width:100%">🎲 随机生成一张照片</button>
-        <canvas id="demoPhoto" width="64" height="50"></canvas>
+    <div class="panel">
+      <div class="panel-cap"><span class="tag">STEP 2</span><span class="panel-t">频谱图</span>
+        <span class="mono" style="color:var(--dim2);font-size:12px">点一下可以选中某一帧</span>
       </div>
-      <div class="demo-col" id="demoHidden">
-        <h3>🕸️ 隐藏层 · 探测器们逐个"过审"</h3>
+      <canvas id="cvSpec" class="cv" style="height:250px"></canvas>
+      <p class="hint" id="specHint">
+        横轴是时间，纵轴是频率（对数），亮度是能量。那些横向的亮条纹叫共振峰，
+        它们由你的声道形状决定 —— 这才是「音色」真正的来源。
+      </p>
+    </div>
+
+    <div class="grid2">
+      <div class="panel" style="margin:0">
+        <div class="panel-cap"><span class="tag">STEP 3</span><span class="panel-t">MEL 滤波器组</span></div>
+        <canvas id="cvMel" class="cv" style="height:140px"></canvas>
+        <p class="hint">人耳对低频更敏感，所以把频谱按 MEL 刻度切成 26 个三角形带，每带只留一个能量值。</p>
       </div>
-      <div class="demo-col">
-        <h3>📤 输出层 · 汇总判断</h3>
-        <div class="det-card">
-          <div class="det-name">评审团团长（汇总输出）</div>
-          <div class="det-calc" id="demoOutCalc"></div>
-          <div class="out-big" id="demoProb">—</div>
-          <div class="out-barwrap"><div class="out-barfill" id="demoProbBar" style="width:0%"></div></div>
-          <div class="out-verdict" id="demoVerdict"></div>
-          <div class="out-warn" id="demoWarn"></div>
+      <div class="panel" style="margin:0">
+        <div class="panel-cap"><span class="tag">STEP 3′</span><span class="panel-t">选中帧的频谱</span>
+          <span class="mono" id="frameLabel" style="color:var(--dim2);font-size:12px">帧 0</span>
         </div>
-        <div class="hint" style="font-size:.72rem;margin-top:8px">判定边界：概率 &gt; 0.5 → 收进「风景」相册，否则归入「其他」</div>
+        <canvas id="cvFrame" class="cv" style="height:140px"></canvas>
+        <p class="hint">同一帧的原始频谱。灰线是 MEL 带覆盖的范围。</p>
       </div>
     </div>
-  </div>
 
-  <footer>PhotoLens · 用纯原生 JavaScript 从零复刻的"相册滤镜评审团" MLP · 建议配合 GitHub Pages 部署</footer>
+    <div class="panel">
+      <div class="panel-cap"><span class="tag">STEP 4</span><span class="panel-t">MFCC 倒谱系数</span>
+        <span class="mono" style="color:var(--dim2);font-size:12px">26 → DCT → 13</span>
+      </div>
+      <canvas id="cvMfcc" class="cv" style="height:150px"></canvas>
+      <p class="hint">
+        对 26 个 MEL 能量做一次离散余弦变换，得到 13 个数。它把「声道像什么形状」压缩成了一条包络 ——
+        这张彩色条纹图，就是一个人声音的指纹底片。第 0 维基本只是音量，所以通常丢掉。
+      </p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-cap"><span class="tag">STEP 5</span><span class="panel-t">声纹向量</span>
+        <span class="mono" style="color:var(--dim2);font-size:12px">12 维均值 + 12 维标准差 = 24 维</span>
+      </div>
+      <canvas id="cvCard" class="cv" style="height:176px"></canvas>
+      <p class="hint" id="cardHint">
+        把整段话每一帧的倒谱系数做统计：平均值描述「常态音色」，标准差描述「音色变化幅度」。
+        拼起来就是这张声纹卡。两个人在这一层的差别，比你想象的小得多。
+      </p>
+    </div>
+  </section>
+
+  <!-- 03 声纹卡 -------------------------------------------------------- -->
+  <section class="sec reveal" id="s3">
+    <div class="sec-head"><span class="sec-idx">03</span><h2 class="sec-title">建三张声纹卡</h2></div>
+    <p class="sec-sub">
+      声纹识别在工程上叫「说话人确认」：先给每个人登记一张卡，之后拿新声音去比对。
+      页面启动时已经用三段合成嗓音登记好了三张 —— 你也可以用自己的声音覆盖它们。
+    </p>
+
+    <div class="panel">
+      <div class="panel-cap"><span class="tag">ENROLL</span><span class="panel-t">登记</span></div>
+      <div class="row">
+        <button class="btn acc sm" id="btnEnroll">把当前样本存为声纹卡</button>
+        <button class="btn sm" id="btnRestore">恢复内置三张卡</button>
+        <button class="btn sm" id="btnClearCards">清空</button>
+      </div>
+      <p class="hint">卡片只存在于这个页面的内存里，刷新就没了 —— 这本身也是隐私设计的一部分。</p>
+    </div>
+
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <!-- 04 比对 ---------------------------------------------------------- -->
+  <section class="sec reveal" id="s4">
+    <div class="sec-head"><span class="sec-idx">04</span><h2 class="sec-title">比对台：把阈值交给你</h2></div>
+    <p class="sec-sub">
+      系统永远不会给出「是」或「不是」，它只给一个相似度分数。把分数变成结论的那条线，叫阈值。
+      现在这条线在你手上 —— 拖一拖，看判定怎么翻面。
+    </p>
+
+    <div class="panel">
+      <div class="panel-cap"><span class="tag">PROBE</span><span class="panel-t">待测声音</span>
+        <span class="mono" id="testName" style="color:var(--dim2);font-size:12.5px">用当前样本</span>
+      </div>
+      <div class="row">
+        <button class="btn sm" data-test="0">▶ 样例 A</button>
+        <button class="btn sm" data-test="1">▶ 样例 B</button>
+        <button class="btn sm" data-test="2">▶ 样例 C</button>
+        <button class="btn sm rec" id="btnRec4">● 录一句新的</button>
+      </div>
+      <div class="note-row" id="recRow4" hidden>
+        <span class="recstate" id="recState4">录音中 0.0s</span>
+        <span class="recmeter"><i id="recBar4"></i></span>
+        <span class="hint" style="margin:0">说一句和登记时不同的话，更有意思</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-cap"><span class="tag">SCORE</span><span class="panel-t">与三张卡的距离</span></div>
+      <div class="bars" id="scoreBars"></div>
+      <div class="verdict" id="verdict">等待待测声音…</div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-cap"><span class="tag">THRESHOLD</span><span class="panel-t">判决阈值</span>
+        <span class="mono" id="thrVal" style="color:var(--acc);font-size:13px">50</span>
+      </div>
+      <div class="thrbox">
+        <input type="range" id="thr" min="1" max="99" value="50" step="1">
+      </div>
+      <div class="row" style="justify-content:space-between;margin-top:2px">
+        <span class="hint" style="margin:0">← 更严：宁可认不出，也不放错人</span>
+        <span class="hint" style="margin:0">更松：宁可放错人，也要认出你 →</span>
+      </div>
+      <p class="hint">
+        这不是一个可以「调好」的参数，而是一个必须做的取舍。
+        调严一点，本人也会被拒之门外；调松一点，冒名者也能进来。
+      </p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-cap"><span class="tag">TRADEOFF</span><span class="panel-t">错误率跷跷板</span>
+        <span class="mono" id="eerLabel" style="color:var(--dim2);font-size:12px">标定中…</span>
+      </div>
+      <canvas id="cvDet" class="cv" style="height:260px"></canvas>
+      <p class="hint" id="detNote">
+        这条曲线不是画出来的示意图，是用页面里的合成嗓音现场算的：
+        同一个人不同次录音算「本人」，不同人之间算「冒充」。两条线的交点就是等错误率 EER。
+      </p>
+    </div>
+  </section>
+
+  <!-- 05 骗它 ---------------------------------------------------------- -->
+  <section class="sec reveal" id="s5">
+    <div class="sec-head"><span class="sec-idx">05</span><h2 class="sec-title">试着骗过它</h2></div>
+    <p class="sec-sub">
+      一个只展示成功案例的系统是没有说服力的。这三个实验会让同一套算法露馅：
+      改音调、换语气、只给半秒。
+    </p>
+
+    <div class="exp">
+      <div class="panel">
+        <div class="panel-cap"><span class="tag">EXP 1</span><span class="panel-t">变声</span></div>
+        <div class="row"><button class="btn sm acc" id="runShift">运行</button></div>
+        <canvas id="cvShift" class="cv" style="height:96px;margin-top:12px"></canvas>
+        <div class="expnote" id="outShift">把自己的声音整体变速 ±8%，音高和共振峰一起变 —— 这就是「磁带效应」。</div>
+      </div>
+      <div class="panel">
+        <div class="panel-cap"><span class="tag">EXP 2</span><span class="panel-t">换语气</span></div>
+        <div class="row"><button class="btn sm acc" id="runTone">运行</button></div>
+        <canvas id="cvTone" class="cv" style="height:96px;margin-top:12px"></canvas>
+        <div class="expnote" id="outTone">同一个人：正常说、喊出来、贴耳说。声音「还是他」，但机器未必这么认为。</div>
+      </div>
+      <div class="panel">
+        <div class="panel-cap"><span class="tag">EXP 3</span><span class="panel-t">时长</span></div>
+        <div class="row"><button class="btn sm acc" id="runDur">运行</button></div>
+        <canvas id="cvDur" class="cv" style="height:96px;margin-top:12px"></canvas>
+        <div class="expnote" id="outDur">只给 0.4 秒，和给 1.6 秒，哪一个更像本人？</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 边界 ---------------------------------------------------------- -->
+  <section class="sec reveal" id="s6">
+    <div class="sec-head"><span class="sec-idx">06</span><h2 class="sec-title">它到底能做什么，不能做什么</h2></div>
+    <p class="sec-sub">
+      声纹识别常被和语音识别混为一谈，也常被当成「声音密码」。这两种说法都不太对。
+    </p>
+
+    <div class="scope">
+      <table>
+        <thead>
+          <tr><th>对比</th><th>语音识别 · 26</th><th>声纹识别 · 27</th><th>语音合成 · 28</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>要问的</td><td><b>他说了什么？</b></td><td><b>说话的人是谁？</b></td><td><b>让它说出这句话</b></td></tr>
+          <tr><td>提取什么</td><td>与说话人无关的内容</td><td>与内容无关的说话人特征</td><td>文字 → 声学参数 → 波形</td></tr>
+          <tr><td>主要难点</td><td>口音、噪声、同音词</td><td>短语音、信道差异、伪造</td><td>自然度、情感、音色克隆</td></tr>
+          <tr><td>典型场景</td><td>语音助手、字幕、听写</td><td>身份核验、声纹锁、反欺诈</td><td>配音、无障碍播报、克隆音色</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ul class="limits">
+      <li><b>感冒、疲劳、情绪，会让同一个人的声纹漂移。</b>有些系统对「感冒了的自己」比对新来的陌生人还陌生。</li>
+      <li><b>信道差异常常比人跟人的差异更大。</b>手机麦克风、耳机麦、会议室音箱录同一个人，可以得出三种结论 —— 这叫信道失配，是落地时最大的坑。</li>
+      <li><b>短语音几乎不可靠。</b>半秒钟只够说两三个字，统计量根本不够。这也是为什么银行电话核验会要求你说满一整句。</li>
+      <li><b>合成语音已经能克隆声纹。</b>只要几十秒干净录音，就能复刻一个人的音色。所以声纹只适合做「多因素之一」，不能当唯一密码。</li>
+      <li><b>它天生是个概率系统。</b>页面上的那条阈值线，在真实系统里会直接变成「多少人被误拒」和「多少人被误放」的账。</li>
+    </ul>
+
+    <div class="panel" style="margin-top:34px">
+      <div class="panel-cap"><span class="tag">TAKEAWAY</span><span class="panel-t">一句话</span></div>
+      <p style="margin:0;font-size:16.5px;line-height:1.85;color:#cfe0e7">
+        声纹识别的本质，是<b style="color:#eafff8">把「你是谁」这个抽象问题，压缩成一个可以在 24 维空间里量距离的几何问题</b>。
+        它有效，是因为人的声道确实独一无二；它不可靠，是因为那 24 个数里，
+        还混着感冒、手机型号和今天的心情。
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    <span>作业三 · 第三章 人工智能应用 · 27 声纹识别</span>
+    <span class="mono">所有计算在浏览器本地完成 · 无任何网络请求</span>
+  </footer>
 </div>
 
 <script>
-/* =====================================================
-   1. MLP 核心 —— 与 Python 版 (mlp.py) 逐行对应
-   ===================================================== */
-function actFn(name) {
-  // df 统一签名 (z, a)：z 为预激活值，a 为激活值（与 mlp.py 的 act_grad 一致）
-  if (name === "tanh")    return { f: z => Math.tanh(z),            df: (z, a) => 1 - a * a };
-  if (name === "sigmoid") return { f: z => 1 / (1 + Math.exp(-z)),  df: (z, a) => a * (1 - a) };
-  /* relu */              return { f: z => Math.max(0, z),          df: (z, a) => z > 0 ? 1 : 0 };
+'use strict';
+
+/* ============================================================
+   DSP:CORE:BEGIN
+   纯计算部分 —— 不依赖 DOM，可单独抽出来跑测试
+   ============================================================ */
+
+const SR = 16000;
+
+/* 确定性伪随机数（xorshift32）：同一种子必然产生同一段声音 */
+function lcg(seed){
+  let s = (seed >>> 0) || 1;
+  return function(){
+    s ^= (s << 13); s >>>= 0;
+    s ^= (s >>> 17);
+    s ^= (s << 5);  s >>>= 0;
+    return s / 4294967296;
+  };
 }
 
-class MLP {
-  constructor(sizes, actName, seed) {
-    // 可复现的随机数（mulberry32）
-    let s = seed >>> 0;
-    const rand = () => {
-      s |= 0; s = s + 0x6D2B79F5 | 0;
-      let t = Math.imul(s ^ s >>> 15, 1 | s);
-      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+/* 迭代基 2 FFT */
+function createFFT(n){
+  const levels = Math.round(Math.log2(n));
+  const cosT = new Float64Array(n / 2);
+  const sinT = new Float64Array(n / 2);
+  for (let i = 0; i < n / 2; i++){
+    cosT[i] = Math.cos(2 * Math.PI * i / n);
+    sinT[i] = Math.sin(2 * Math.PI * i / n);
+  }
+  const rev = new Uint32Array(n);
+  for (let i = 0; i < n; i++){
+    let x = i, r = 0;
+    for (let j = 0; j < levels; j++){ r = (r << 1) | (x & 1); x >>>= 1; }
+    rev[i] = r;
+  }
+  return function fft(re, im){
+    for (let i = 0; i < n; i++){
+      const j = rev[i];
+      if (j > i){
+        let t = re[i]; re[i] = re[j]; re[j] = t;
+        t = im[i]; im[i] = im[j]; im[j] = t;
+      }
+    }
+    for (let size = 2; size <= n; size <<= 1){
+      const half = size >> 1, step = n / size;
+      for (let i = 0; i < n; i += size){
+        for (let j = 0, k = 0; j < half; j++, k += step){
+          const c = cosT[k], s = -sinT[k];
+          const a = i + j, b = a + half;
+          const xr = re[b] * c - im[b] * s;
+          const xi = re[b] * s + im[b] * c;
+          re[b] = re[a] - xr; im[b] = im[a] - xi;
+          re[a] += xr; im[a] += xi;
+        }
+      }
+    }
+  };
+}
+
+function hammingWindow(n){
+  const w = new Float64Array(n);
+  for (let i = 0; i < n; i++) w[i] = 0.54 - 0.46 * Math.cos(2 * Math.PI * i / (n - 1));
+  return w;
+}
+
+function hzToMel(f){ return 2595 * Math.log10(1 + f / 700); }
+function melToHz(m){ return 700 * (Math.pow(10, m / 2595) - 1); }
+
+/* MEL 三角滤波器组（稀疏存法） */
+function createMelBank(nBands, nFft, sr, fMin, fMax){
+  const nBins = (nFft >> 1) + 1;
+  const mMin = hzToMel(fMin), mMax = hzToMel(fMax);
+  const bins = new Int32Array(nBands + 2);
+  for (let i = 0; i < nBands + 2; i++){
+    const hz = melToHz(mMin + (mMax - mMin) * i / (nBands + 1));
+    bins[i] = Math.max(0, Math.min(nBins - 1, Math.floor((nFft + 1) * hz / sr)));
+  }
+  for (let i = 1; i < bins.length; i++) if (bins[i] <= bins[i - 1]) bins[i] = bins[i - 1] + 1;
+  const filters = [];
+  for (let b = 0; b < nBands; b++){
+    const lo = bins[b], mid = bins[b + 1], hi = bins[b + 2];
+    const len = hi - lo + 1;
+    const w = new Float32Array(Math.max(0, len));
+    for (let k = 0; k < len; k++){
+      const x = lo + k;
+      w[k] = x <= mid
+        ? (mid === lo ? 0 : (x - lo) / (mid - lo))
+        : (hi === mid ? 0 : (hi - x) / (hi - mid));
+    }
+    filters.push({ lo: lo, w: w });
+  }
+  return filters;
+}
+
+/* DCT-II 矩阵 */
+function createDCT(nIn, nOut){
+  const m = [];
+  for (let k = 0; k < nOut; k++){
+    const row = new Float64Array(nIn);
+    const a = Math.sqrt(2 / nIn) * (k === 0 ? Math.SQRT1_2 : 1);
+    for (let i = 0; i < nIn; i++) row[i] = a * Math.cos(Math.PI * k * (i + 0.5) / nIn);
+    m.push(row);
+  }
+  return m;
+}
+
+/* 三共振峰级联合成器：模拟声道 */
+function synthesizeVoice(voiceIndex, session, opts){
+  opts = opts || {};
+  const v = VOICE_PRESETS[voiceIndex];
+  const rnd = lcg(1234 + voiceIndex * 977 + (session | 0) * 37);
+  const seconds = opts.seconds || 1.5;
+  const n = Math.floor(seconds * SR);
+  const out = new Float32Array(n);
+
+  const jit = opts.jitter || 1;
+  const f0Jit = 1 + (rnd() - 0.5) * 0.06 * jit;   /* 不同次录音，音高变化 */
+  const fmtJit = 1 + (rnd() - 0.5) * 0.03 * jit;  /* 共振峰变化 */
+  const chJit = 1 + (rnd() - 0.5) * (opts.channel ? 0.85 : 0.12);  /* 信道：频谱倾斜 */
+  const f0 = v.f0 * f0Jit * (opts.shout ? 1.09 : 1);
+  const bright = Math.max(0.05, Math.min(0.95, v.bright * chJit * (opts.shout ? 1.05 : 1)));
+
+  /* 模拟「换了一台设备」：额外低通 + 底噪（只用于标定集） */
+  const chCut = opts.channel ? (1 - Math.exp(-2 * Math.PI * (2200 + rnd() * 3800) / SR)) : 0;
+  let chState = 0;
+  const whisper = !!opts.whisper;
+
+  const perSyl = 0.27;
+  const nSyl = Math.max(3, Math.round(seconds / perSyl));
+  const sylDur = seconds / nSyl;
+
+  const cur = [
+    v.formants[0][0] * fmtJit,
+    v.formants[0][1] * fmtJit,
+    v.formants[0][2] * fmtJit
+  ];
+  const st = [{ y1: 0, y2: 0, b1: 0, b2: 0, a0: 1 },
+              { y1: 0, y2: 0, b1: 0, b2: 0, a0: 1 },
+              { y1: 0, y2: 0, b1: 0, b2: 0, a0: 1 }];
+  const bw = [70, 90, 130];
+
+  let phase = 0, lp = 0, prevSrc = 0, peak = 0;
+
+  for (let i = 0; i < n; i++){
+    const t = i / SR;
+    const si = Math.min(nSyl - 1, Math.floor(t / sylDur));
+    const lt = t - si * sylDur;
+
+    /* 每 64 个样本更新一次共振峰系数 */
+    if ((i & 63) === 0){
+      const target = v.formants[si % v.formants.length];
+      for (let j = 0; j < 3; j++){
+        cur[j] += (target[j] * fmtJit - cur[j]) * 0.35;
+        const r = Math.exp(-Math.PI * bw[j] / SR);
+        const th = 2 * Math.PI * cur[j] / SR;
+        st[j].b1 = 2 * r * Math.cos(th);
+        st[j].b2 = -r * r;
+        st[j].a0 = 1 - r;
+      }
+    }
+
+    /* 音节包络 */
+    const atk = sylDur * 0.18, rel = sylDur * 0.34;
+    let env;
+    if (lt < atk) env = lt / atk;
+    else if (lt > sylDur - rel) env = Math.max(0, (sylDur - lt) / rel);
+    else env = 1;
+    env = Math.pow(env, 0.7);
+
+    /* 声源：浊音用锯齿波，耳语用噪声 */
+    let raw;
+    if (whisper){
+      raw = (rnd() * 2 - 1) * 0.55;
+    } else {
+      phase += f0 * (1 + 0.014 * Math.sin(2 * Math.PI * 5.2 * t)) / SR;
+      if (phase >= 1) phase -= 1;
+      raw = 2 * phase - 1;
+    }
+    lp += (raw - lp) * bright;
+    /* 预加重：把声源自带的 -6dB/oct 拉平，共振峰才会凸出来 */
+    let src = lp;
+    if (!whisper){
+      src = lp - 0.94 * prevSrc;
+      prevSrc = lp;
+    }
+
+    /* 三个带通并联求和 —— 这样共振峰才是频谱上凸起的峰 */
+    let y = 0;
+    for (let j = 0; j < 3; j++){
+      const s = st[j];
+      const o = s.a0 * src + s.b1 * s.y1 + s.b2 * s.y2;
+      s.y2 = s.y1; s.y1 = o;
+      y += FORMANT_AMP[j] * o;
+    }
+
+    /* 音节开头的辅音噪声 */
+    const burst = (lt < 0.022) ? (rnd() * 2 - 1) * 0.22 * (1 - lt / 0.022) : 0;
+
+    let val = (y * 0.85 + burst) * env;
+    if (chCut){
+      chState += (val - chState) * chCut;
+      val = chState + (rnd() * 2 - 1) * 0.006;
+    }
+    out[i] = val;
+    if (Math.abs(val) > peak) peak = Math.abs(val);
+  }
+
+  const g = peak > 1e-9 ? 0.72 / peak : 1;
+  for (let i = 0; i < n; i++) out[i] *= g;
+  return out;
+}
+
+/* 完整分析：波形 → 分帧 → 频谱 → MEL → MFCC → 声纹向量 */
+function analyze(samples, opts){
+  opts = opts || {};
+  const frameLen = opts.frameLen || 400;
+  const hopLen = opts.hopLen || 160;
+  const melBands = opts.melBands || 26;
+  const keep = opts.keep || 13;
+
+  let nFft = 256;
+  while (nFft < frameLen) nFft <<= 1;
+  const nBins = (nFft >> 1) + 1;
+
+  const fft = createFFT(nFft);
+  const win = hammingWindow(frameLen);
+  const mel = createMelBank(melBands, nFft, SR, 40, 7800);
+  const dct = createDCT(melBands, keep);
+
+  const nFrames = samples.length >= frameLen
+    ? Math.floor((samples.length - frameLen) / hopLen) + 1
+    : 1;
+
+  const re = new Float64Array(nFft), im = new Float64Array(nFft);
+  const spec = new Float32Array(nFrames * nBins);
+  const mfcc = new Float32Array(nFrames * keep);
+  const energyDb = new Float32Array(nFrames);
+  const logMel = new Float64Array(melBands);
+
+  let maxMag = 1e-9;
+
+  for (let f = 0; f < nFrames; f++){
+    const off = f * hopLen;
+    let energy = 0;
+    for (let i = 0; i < nFft; i++){ re[i] = 0; im[i] = 0; }
+    for (let i = 0; i < frameLen; i++){
+      const v = samples[off + i] || 0;
+      re[i] = v * win[i];
+      energy += v * v;
+    }
+    fft(re, im);
+    for (let b = 0; b < nBins; b++){
+      const m = Math.sqrt(re[b] * re[b] + im[b] * im[b]);
+      spec[f * nBins + b] = m;
+      if (m > maxMag) maxMag = m;
+    }
+    energyDb[f] = 10 * Math.log10(energy / frameLen + 1e-12);
+
+    for (let b = 0; b < melBands; b++){
+      const flt = mel[b], w = flt.w;
+      let acc = 0;
+      for (let k = 0; k < w.length; k++){
+        const mg = spec[f * nBins + flt.lo + k];
+        acc += w[k] * mg * mg;
+      }
+      logMel[b] = Math.log(acc + 1e-10);
+    }
+    for (let k = 0; k < keep; k++){
+      const row = dct[k];
+      let acc = 0;
+      for (let b = 0; b < melBands; b++) acc += row[b] * logMel[b];
+      mfcc[f * keep + k] = acc;
+    }
+  }
+
+  /* 基频：降采样自相关 */
+  const dec = 2;
+  const dLen = Math.floor(frameLen / dec);
+  const xd = new Float32Array(dLen);
+  const lagMin = Math.max(2, Math.floor((SR / dec) / 400));
+  const lagMax = Math.min(dLen - 2, Math.floor((SR / dec) / 60));
+  const f0 = new Float32Array(nFrames);
+  const voicing = new Float32Array(nFrames);
+
+  for (let f = 0; f < nFrames; f++){
+    const off = f * hopLen;
+    let e0 = 0;
+    for (let i = 0; i < dLen; i++){
+      const v = ((samples[off + 2 * i] || 0) + (samples[off + 2 * i + 1] || 0)) * 0.5;
+      xd[i] = v;
+      e0 += v * v;
+    }
+    if (e0 < 1e-7) continue;
+    const nac = function(lag){
+      let num = 0, e1 = 0;
+      const lim = dLen - lag;
+      for (let i = 0; i < lim; i++){
+        num += xd[i] * xd[i + lag];
+        e1 += xd[i + lag] * xd[i + lag];
+      }
+      return num / Math.sqrt(e0 * e1 + 1e-12);
     };
-    this.sizes = sizes;
-    this.act = actFn(actName);
-    this.W = []; this.b = [];
-    for (let i = 0; i < sizes.length - 1; i++) {
-      const scale = Math.sqrt(2 / sizes[i]);
-      const w = [];
-      for (let r = 0; r < sizes[i + 1]; r++) {
-        const row = [];
-        for (let c = 0; c < sizes[i]; c++) row.push((rand() * 2 - 1) * scale * 1.5);
-        w.push(row);
-      }
-      this.W.push(w);
-      this.b.push(new Array(sizes[i + 1]).fill(0));
+    let best = 0, bestLag = 0;
+    for (let lag = lagMin; lag <= lagMax; lag++){
+      const r = nac(lag);
+      if (r > best){ best = r; bestLag = lag; }
     }
-    this.zs = []; this.acts = [];
+    /* 真周期信号在两个周期处也该有峰；窄带噪声只会有一处 —— 用这一步把噪声排除 */
+    let per = best;
+    if (bestLag > 0 && bestLag * 2 + 60 <= dLen) per = Math.min(best, nac(bestLag * 2));
+    voicing[f] = per;
+    if (best > 0.6 && per > 0.5) f0[f] = (SR / dec) / bestLag;
   }
 
-  forward(X) {                    // X: [x1, x2]
-    let a = X;
-    this.acts = [a]; this.zs = [];
-    const L = this.W.length;
-    for (let i = 0; i < L; i++) {
-      const out = new Array(this.W[i].length);
-      for (let j = 0; j < this.W[i].length; j++) {
-        let z = this.b[i][j];
-        for (let k = 0; k < a.length; k++) z += this.W[i][j][k] * a[k];
-        out[j] = (i === L - 1) ? 1 / (1 + Math.exp(-z)) : this.act.f(z); // 输出层恒为 sigmoid
-        this.zs[i] = this.zs[i] || []; this.zs[i][j] = z;
-      }
-      a = out; this.acts.push(a);
-    }
-    return a[0];
-  }
-
-  // 对单样本反向传播：先算完整梯度，再统一更新（与 Python 版一致）
-  backward(x, y, lr) {
-    const yHat = this.forward(x);
-    const L = this.W.length;
-    // dL/dz_out = 2(yhat-y) * sigmoid'(yhat)，L = (yhat-y)^2
-    let delta = [2 * (yHat - y) * yHat * (1 - yHat)];
-    const gW = [], gB = [];
-    for (let i = L - 1; i >= 0; i--) {
-      const aPrev = this.acts[i];
-      gW[i] = []; gB[i] = [];
-      for (let j = 0; j < this.W[i].length; j++) {
-        gW[i][j] = [];
-        for (let k = 0; k < aPrev.length; k++) {
-          gW[i][j][k] = delta[j] * aPrev[k];
-          // 梯度脉冲动画：|g| 越大，脉冲越亮（限量防止卡顿）
-          if (this.pulses.length < 400 && Math.random() < 0.08)
-            this.pulses.push({ i, j, k, s: Math.min(1, Math.abs(gW[i][j][k]) * 3 + 0.15) });
-        }
-        gB[i][j] = delta[j];
-      }
-      if (i > 0) {
-        const nd = new Array(this.sizes[i]).fill(0);
-        for (let k = 0; k < nd.length; k++) {
-          let s = 0;
-          for (let j = 0; j < this.W[i].length; j++) s += delta[j] * this.W[i][j][k];
-          nd[k] = s * this.act.df(this.zs[i - 1][k], this.acts[i][k]);
-        }
-        delta = nd;
-      }
-    }
-    // 统一应用更新（此时所有梯度都基于更新前的权重）
-    for (let i = 0; i < L; i++)
-      for (let j = 0; j < this.W[i].length; j++) {
-        for (let k = 0; k < this.W[i][j].length; k++) this.W[i][j][k] -= lr * gW[i][j][k];
-        this.b[i][j] -= lr * gB[i][j];
-      }
-    return Math.pow(yHat - y, 2);
-  }
-
-  predict(x) { return this.forward(x) > 0.5 ? 1 : 0; }
-  paramCount() {
-    let n = 0;
-    for (let i = 0; i < this.W.length; i++)
-      n += this.W[i].length * this.W[i][0].length + this.b[i].length;
-    return n;
-  }
-}
-// pulses 容器挂在实例上
-Object.defineProperty(MLP.prototype, "pulses", {
-  get() { return this._pulses || (this._pulses = []); }
-});
-
-/* =====================================================
-   2. 数据集生成
-   ===================================================== */
-function makeData(kind, n = 120, seed = 7) {
-  let s = seed;
-  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  const gauss = () => { const r = () => rnd(); return Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(2 * Math.PI * r()); };
-  const pts = [];
-  if (kind === "xor") {
-    for (let i = 0; i < n; i++) {
-      let x = rnd() * 1.8 - 0.9, y2 = rnd() * 1.8 - 0.9;
-      x += gauss() * 0.07; y2 += gauss() * 0.07;
-      const label = (x * y2 > 0) ? 1 : 0;
-      pts.push({ x: [x, y2], y: label });
-    }
-  } else if (kind === "circle") {
-    for (let i = 0; i < n; i++) {
-      const inner = i % 2 === 0, r = inner ? rnd() * 0.35 : 0.65 + rnd() * 0.3;
-      const t = rnd() * Math.PI * 2;
-      pts.push({ x: [r * Math.cos(t) + gauss() * 0.04, r * Math.sin(t) + gauss() * 0.04], y: inner ? 1 : 0 });
-    }
-  } else if (kind === "moons") {
-    for (let i = 0; i < n; i++) {
-      const top = i % 2 === 0, t = rnd() * Math.PI;
-      let x, y2;
-      if (top) { x = Math.cos(t) * 0.7 - 0.25; y2 = Math.sin(t) * 0.5 - 0.15; }
-      else     { x = -Math.cos(t) * 0.7 + 0.25; y2 = -Math.sin(t) * 0.5 + 0.15; }
-      pts.push({ x: [x + gauss() * 0.07, y2 + gauss() * 0.07], y: top ? 1 : 0 });
-    }
-  } else { // spiral（1 圈双臂，保证纯 SGD 也能收敛）
-    for (let c = 0; c < 2; c++)
-      for (let i = 0; i < n / 2; i++) {
-        const r = 0.08 + (i / (n / 2)) * 0.82;
-        const t = 1.0 * i / (n / 2) * 2 * Math.PI + (c ? Math.PI : 0);
-        pts.push({ x: [r * Math.sin(t) + gauss() * 0.04, r * Math.cos(t) + gauss() * 0.04], y: c });
-      }
-  }
-  return pts;
+  return {
+    samples: samples,
+    sr: SR,
+    nFrames: nFrames,
+    frameLen: frameLen,
+    hopLen: hopLen,
+    nFft: nFft,
+    nBins: nBins,
+    melBands: melBands,
+    keep: keep,
+    spec: spec,
+    mfcc: mfcc,
+    energyDb: energyDb,
+    f0: f0,
+    voicing: voicing,
+    mel: mel,
+    dct: dct,
+    maxMag: maxMag,
+    feat: extractFeature(mfcc, nFrames, keep, energyDb),
+    f0Median: medianOf(f0)
+  };
 }
 
-/* =====================================================
-   3. 全局状态 & UI 绑定
-   ===================================================== */
+function medianOf(arr){
+  const a = [];
+  for (let i = 0; i < arr.length; i++) if (arr[i] > 0) a.push(arr[i]);
+  /* 浊音帧太少就不给结论：宁可显示「无稳定基频」，也不编一个数出来 */
+  if (a.length < Math.max(3, arr.length * 0.15)) return 0;
+  a.sort(function(x, y){ return x - y; });
+  return a[a.length >> 1];
+}
+
+/* 24 维声纹向量：12 维均值 + 12 维标准差（丢掉第 0 维） */
+function extractFeature(mfcc, nFrames, keep, energyDb){
+  let maxE = -Infinity;
+  for (let f = 0; f < nFrames; f++) if (energyDb[f] > maxE) maxE = energyDb[f];
+  const thr = maxE - 30;
+  const sel = [];
+  for (let f = 0; f < nFrames; f++) if (energyDb[f] > thr) sel.push(f);
+  if (!sel.length) for (let f = 0; f < nFrames; f++) sel.push(f);
+
+  const dim = (keep - 1) * 2;
+  const vec = new Float64Array(dim);
+  const n = sel.length;
+  const mean = new Float64Array(keep);
+
+  for (let k = 1; k < keep; k++){
+    let s = 0;
+    for (let i = 0; i < n; i++) s += mfcc[sel[i] * keep + k];
+    mean[k] = s / n;
+    vec[k - 1] = mean[k];
+  }
+  for (let k = 1; k < keep; k++){
+    let s = 0;
+    for (let i = 0; i < n; i++){
+      const d = mfcc[sel[i] * keep + k] - mean[k];
+      s += d * d;
+    }
+    vec[keep - 1 + k - 1] = Math.sqrt(s / n);
+  }
+  return { vec: vec, nVoiced: n, voicedRatio: n / nFrames, mean: mean };
+}
+
+function euclid(a, b){
+  let s = 0;
+  for (let i = 0; i < a.length; i++){ const d = a[i] - b[i]; s += d * d; }
+  return Math.sqrt(s);
+}
+
+/* 线性插值重采样（变声实验用） */
+function resampleLinear(x, factor){
+  const n = Math.max(1, Math.floor(x.length / factor));
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++){
+    const p = i * factor;
+    const i0 = Math.floor(p);
+    const fr = p - i0;
+    const a = x[i0] || 0;
+    const b = x[i0 + 1] || 0;
+    out[i] = a + (b - a) * fr;
+  }
+  return out;
+}
+
+/* 三个虚拟嗓音的参数：F1/F2/F3 递进抬高，模拟不同的声道长度 */
+const FORMANT_AMP = [1, 0.55, 0.3];   /* 并联共振峰各自的幅度 */
+
+const VOICE_PRESETS = [
+  { id: 'A', name: '低音 A', f0: 98,  bright: 0.34,
+    formants: [[700, 1180, 2500], [420, 1950, 2700], [300, 870, 2300], [560, 1700, 2520]] },
+  { id: 'B', name: '中音 B', f0: 172, bright: 0.50,
+    formants: [[790, 1300, 2680], [470, 2150, 2900], [340, 940, 2480], [610, 1850, 2700]] },
+  { id: 'C', name: '亮音 C', f0: 236, bright: 0.66,
+    formants: [[900, 1460, 2950], [540, 2380, 3180], [400, 1080, 2680], [700, 2050, 3050]] }
+];
+
+/* ============================================================
+   DSP:CORE:END
+   ============================================================ */
+
+
+/* ============================================================
+   页面部分
+   ============================================================ */
+
+const $ = function(sel, root){ return (root || document).querySelector(sel); };
+const $$ = function(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+const COLOR = { acc: '#56e0c0', acc2: '#7aa8ff', warn: '#ffb454', bad: '#ff6b8a', dim: '#5f7480' };
+const CARD_COLORS = ['#56e0c0', '#7aa8ff', '#ffb454'];
+
 const state = {
-  dataset: "xor", hidden: 6, lr: 0.8, act: "tanh", stepsPerFrame: 3,
-  running: false, epoch: 0, loss: 1, acc: 0, lossHist: [],
-  data: [], net: null, seed: 42, probe: [0.15, -0.15], dragging: false,
-  selEdge: null, boundaryDirty: true,
+  current: null,
+  test: null,
+  cards: [],
+  selFrame: 0,
+  threshold: 50,
+  demo: null,
+  ctx: null
 };
 
-const $ = id => document.getElementById(id);
-const dataCv = $("dataCv"), netCv = $("netCv"), lossCv = $("lossCv");
-const dctx = dataCv.getContext("2d"), nctx = netCv.getContext("2d"), lctx = lossCv.getContext("2d");
-const bndCv = document.createElement("canvas"); bndCv.width = 72; bndCv.height = 72;
-const bctx = bndCv.getContext("2d");
+/* ---------- 音频 ---------- */
 
-function buildNet() {
-  state.net = new MLP([2, state.hidden, state.hidden, 1], state.act, state.seed);
-  state.epoch = 0; state.lossHist = []; state.loss = 1;
-  state.selEdge = null; $("weightPanel").classList.remove("show");
-  state.boundaryDirty = true;
-  updateStats();
-}
-function rebuildData() {
-  state.data = makeData(state.dataset, 130, Math.floor(Math.random() * 9999));
-  state.boundaryDirty = true;
-}
-function trainStep() {
-  const net = state.net;
-  let total = 0, correct = 0;
-  for (const p of state.data) {
-    net.forward(p.x);                       // 先前向一次供动画 & 统计
-    total += net.backward(p.x, p.y, state.lr);
-    correct += (net.predict(p.x) === p.y) ? 1 : 0;
+function getCtx(){
+  if (!state.ctx){
+    const AC = window.AudioContext || window.webkitAudioContext;
+    state.ctx = new AC();
   }
-  state.epoch++;
-  state.loss = total / state.data.length;
-  state.acc = correct / state.data.length;
-  state.lossHist.push(state.loss);
-  if (state.lossHist.length > 800) state.lossHist.shift();
-  state.boundaryDirty = true;
-  updateStats();
-}
-function updateStats() {
-  $("sEpoch").textContent = state.epoch;
-  $("sLoss").textContent = state.lossHist.length ? state.loss.toFixed(4) : "—";
-  $("sAcc").textContent = (state.acc * 100).toFixed(1) + "%";
-  $("sParams").textContent = state.net ? state.net.paramCount() : "—";
+  if (state.ctx.state === 'suspended') state.ctx.resume();
+  return state.ctx;
 }
 
-/* ---- 控件 ---- */
-$("datasetSeg").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  [...$("datasetSeg").children].forEach(x => x.classList.remove("on"));
-  b.classList.add("on"); state.dataset = b.dataset.d;
-  rebuildData();
-});
-$("actSeg").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  [...$("actSeg").children].forEach(x => x.classList.remove("on"));
-  b.classList.add("on"); state.act = b.dataset.a;
-  buildNet();
-});
-$("hidden").addEventListener("input", e => {
-  state.hidden = +e.target.value;
-  $("vArch").textContent = `[2, ${state.hidden}, ${state.hidden}, 1]`;
-  buildNet();
-});
-$("lr").addEventListener("input", e => {
-  state.lr = +e.target.value; $("vLr").textContent = state.lr.toFixed(2);
-});
-$("steps").addEventListener("input", e => {
-  state.stepsPerFrame = +e.target.value; $("vSteps").textContent = e.target.value;
-});
-$("btnTrain").addEventListener("click", () => {
-  state.running = !state.running;
-  $("btnTrain").textContent = state.running ? "⏸ 暂停" : "▶ 开始训练";
-});
-$("btnStep").addEventListener("click", () => { state.running = false; $("btnTrain").textContent = "▶ 开始训练"; trainStep(); });
-$("btnReset").addEventListener("click", () => { state.seed = Math.floor(Math.random() * 1e6); buildNet(); });
-$("btnShuffle").addEventListener("click", rebuildData);
+function playSamples(samples, sr){
+  const ctx = getCtx();
+  const buf = ctx.createBuffer(1, samples.length, sr || SR);
+  buf.copyToChannel(samples, 0);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.connect(ctx.destination);
+  src.start();
+  return src;
+}
 
-/* =====================================================
-   4. 数据画布：决策边界热力图 + 散点 + 探针
-   ===================================================== */
-const C0 = [66, 133, 244], C1 = [255, 158, 60];   // 类0蓝 类1橙
-function drawBoundary() {
-  if (!state.boundaryDirty) return;
-  const N = 72, img = bctx.createImageData(N, N);
-  const step = 2.1 / N;
-  for (let iy = 0; iy < N; iy++)
-    for (let ix = 0; ix < N; ix++) {
-      const wx = -1.05 + ix * step, wy = 1.05 - iy * step;
-      const out = state.net.forward([wx, wy]);
-      // 蓝 ↔ 白 ↔ 橙
-      const t = out, c = t < 0.5 ? C0 : C1, mix = Math.abs(t - 0.5) * 2;
-      const o = (iy * N + ix) * 4;
-      img.data[o]     = 16 + c[0] * mix * 0.75 + (1 - mix) * 30;
-      img.data[o + 1] = 20 + c[1] * mix * 0.75 + (1 - mix) * 32;
-      img.data[o + 2] = 30 + c[2] * mix * 0.75 + (1 - mix) * 40;
-      img.data[o + 3] = 255;
+function playWithRate(samples, rate){
+  const ctx = getCtx();
+  const buf = ctx.createBuffer(1, samples.length, SR);
+  buf.copyToChannel(samples, 0);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.playbackRate.value = rate;
+  src.connect(ctx.destination);
+  src.start();
+  return src;
+}
+
+/* 把任意采样率的多声道 AudioBuffer 转成 16kHz 单声道 */
+function toMono16k(buffer){
+  const frames = Math.max(1, Math.ceil(buffer.duration * SR));
+  try {
+    const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const off = new OC(1, frames, SR);
+    const src = off.createBufferSource();
+    src.buffer = buffer;
+    src.connect(off.destination);
+    src.start();
+    return off.startRendering().then(function(rendered){
+      return Float32Array.from(rendered.getChannelData(0));
+    });
+  } catch (e){
+    const ch = buffer.getChannelData(0);
+    const ratio = buffer.sampleRate / SR;
+    const out = new Float32Array(Math.max(1, Math.floor(ch.length / ratio)));
+    for (let i = 0; i < out.length; i++){
+      const p = i * ratio, i0 = Math.floor(p), fr = p - i0;
+      const a = ch[i0] || 0, b = ch[i0 + 1] || 0;
+      out[i] = a + (b - a) * fr;
     }
-  bctx.putImageData(img, 0, 0);
-  state.boundaryDirty = false;
-}
-
-function toPx(p, w, h) { return [ (p[0] + 1.05) / 2.1 * w, (1.05 - p[1]) / 2.1 * h ]; }
-function toWorld(px, py, w, h) { return [ px / w * 2.1 - 1.05, 1.05 - py / h * 2.1 ]; }
-
-function drawDataCanvas() {
-  const w = dataCv.width, h = dataCv.height;
-  if ($("showBoundary").checked) {
-    state._bndTick = (state._bndTick || 0) + 1;
-    if (state.boundaryDirty && (state._bndTick % 3 === 0 || !state.running)) drawBoundary();
-  }
-  dctx.imageSmoothingEnabled = true;
-  dctx.clearRect(0, 0, w, h);
-  if ($("showBoundary").checked) dctx.drawImage(bndCv, 0, 0, w, h);
-  else { dctx.fillStyle = "#10151f"; dctx.fillRect(0, 0, w, h); }
-
-  // 网格
-  dctx.strokeStyle = "rgba(255,255,255,.05)";
-  dctx.beginPath();
-  for (let g = 1; g < 4; g++) {
-    dctx.moveTo(w / 4 * g, 0); dctx.lineTo(w / 4 * g, h);
-    dctx.moveTo(0, h / 4 * g); dctx.lineTo(w, h / 4 * g);
-  }
-  dctx.stroke();
-
-  // 散点
-  for (const p of state.data) {
-    const [px, py] = toPx(p.x, w, h);
-    dctx.beginPath();
-    dctx.arc(px, py, 5, 0, 7);
-    dctx.fillStyle = p.y === 1 ? "#ffa657" : "#58a6ff";
-    dctx.fill();
-    dctx.strokeStyle = "rgba(0,0,0,.5)"; dctx.lineWidth = 1; dctx.stroke();
-  }
-
-  // 探针 = 合成一张"此刻的照片"给你看
-  if ($("showProbe").checked) {
-    const [px, py] = toPx(state.probe, w, h);
-    dctx.beginPath(); dctx.arc(px, py, 12, 0, 7);
-    dctx.fillStyle = "rgba(255,255,255,.15)"; dctx.fill();
-    dctx.beginPath(); dctx.arc(px, py, 6, 0, 7);
-    dctx.fillStyle = "#fff"; dctx.fill();
-    const ox = Math.min(px + 18, w - 66), oy = Math.min(py + 10, h - 78);
-    drawMiniPhoto(dctx, ox, oy, state.probe[0], state.probe[1]);
-    const out = state.net.forward(state.probe);
-    dctx.font = "bold 12px sans-serif";
-    dctx.fillStyle = out > 0.5 ? "#ffa657" : "#58a6ff";
-    dctx.fillText("📸 风景照概率=" + out.toFixed(2), ox, oy + 58);
+    return Promise.resolve(out);
   }
 }
 
-/* 根据两个输入特征现场"拍"一张迷你照片：
-   横轴=边缘强度（轮廓是否分明）· 纵轴=暖色浓度（夕阳/红叶程度） */
-function drawMiniPhoto(ctx, x, y, fEdge, fWarm) {
-  const W = 58, H = 42;
-  const edge = (fEdge + 1) / 2;          // 0~1
-  const warm = (fWarm + 1) / 2;          // 0~1
+/* 麦克风录音：返回 Promise<AudioBuffer> */
+function recordClip(hooks){
+  hooks = hooks || {};
+  return new Promise(function(resolve, reject){
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      reject(new Error('这个浏览器不支持麦克风采集'));
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    }).then(function(stream){
+      const ctx = getCtx();
+      const rec = new MediaRecorder(stream);
+      const chunks = [];
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      const srcNode = ctx.createMediaStreamSource(stream);
+      srcNode.connect(analyser);
+      const data = new Uint8Array(analyser.fftSize);
+
+      const started = performance.now();
+      let raf = 0;
+      const maxMs = 3500;
+
+      const tick = function(){
+        const el = (performance.now() - started) / 1000;
+        analyser.getByteTimeDomainData(data);
+        let s = 0;
+        for (let i = 0; i < data.length; i++){ const v = (data[i] - 128) / 128; s += v * v; }
+        const rms = Math.sqrt(s / data.length);
+        if (hooks.onTick) hooks.onTick(el, rms);
+        if (el * 1000 >= maxMs){
+          stop();
+          return;
+        }
+        raf = requestAnimationFrame(tick);
+      };
+
+      let stopped = false;
+      const stop = function(){
+        if (stopped) return;
+        stopped = true;
+        cancelAnimationFrame(raf);
+        try { rec.stop(); } catch (e) { /* noop */ }
+      };
+
+      rec.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = function(){
+        stream.getTracks().forEach(function(t){ t.stop(); });
+        try { srcNode.disconnect(); } catch (e) { /* noop */ }
+        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+        blob.arrayBuffer().then(function(ab){
+          return getCtx().decodeAudioData(ab);
+        }).then(resolve).catch(reject);
+      };
+
+      rec.start();
+      if (hooks.onStart) hooks.onStart(stop);
+      raf = requestAnimationFrame(tick);
+    }).catch(reject);
+  });
+}
+
+/* ---------- canvas 工具 ---------- */
+
+function fitCanvas(cv, cssHeight){
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(80, cv.clientWidth || 600);
+  const h = cssHeight || cv.clientHeight || 140;
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx: ctx, w: w, h: h };
+}
+
+/* 频谱配色 */
+const SPECTRUM_LUT = (function(){
+  const stops = [
+    [0.00, 5, 9, 13],
+    [0.18, 10, 28, 40],
+    [0.40, 20, 76, 92],
+    [0.62, 45, 160, 150],
+    [0.82, 110, 225, 200],
+    [1.00, 235, 255, 250]
+  ];
+  const lut = new Uint8Array(256 * 3);
+  for (let i = 0; i < 256; i++){
+    const t = i / 255;
+    let a = stops[0], b = stops[stops.length - 1];
+    for (let k = 0; k < stops.length - 1; k++){
+      if (t >= stops[k][0] && t <= stops[k + 1][0]){ a = stops[k]; b = stops[k + 1]; break; }
+    }
+    const span = Math.max(1e-6, b[0] - a[0]);
+    const u = (t - a[0]) / span;
+    lut[i * 3] = Math.round(a[1] + (b[1] - a[1]) * u);
+    lut[i * 3 + 1] = Math.round(a[2] + (b[2] - a[2]) * u);
+    lut[i * 3 + 2] = Math.round(a[3] + (b[3] - a[3]) * u);
+  }
+  return lut;
+})();
+
+/* 倒谱配色（顺序型：深蓝 → 紫 → 暖白） */
+const DIVERGE_LUT = (function(){
+  const stops = [
+    [0.00, 6, 10, 20],
+    [0.25, 24, 40, 92],
+    [0.50, 58, 74, 150],
+    [0.68, 122, 96, 162],
+    [0.85, 212, 140, 118],
+    [1.00, 255, 234, 172]
+  ];
+  const lut = new Uint8Array(256 * 3);
+  for (let i = 0; i < 256; i++){
+    const t = i / 255;
+    let a = stops[0], b = stops[stops.length - 1];
+    for (let k = 0; k < stops.length - 1; k++){
+      if (t >= stops[k][0] && t <= stops[k + 1][0]){ a = stops[k]; b = stops[k + 1]; break; }
+    }
+    const span = Math.max(1e-6, b[0] - a[0]);
+    const u = (t - a[0]) / span;
+    lut[i * 3] = Math.round(a[1] + (b[1] - a[1]) * u);
+    lut[i * 3 + 1] = Math.round(a[2] + (b[2] - a[2]) * u);
+    lut[i * 3 + 2] = Math.round(a[3] + (b[3] - a[3]) * u);
+  }
+  return lut;
+})();
+
+function drawGrid(ctx, w, h, cols, rows){
   ctx.save();
-  ctx.translate(x, y);
-  // 相框
-  ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2;
-  ctx.strokeRect(-2, -2, W + 4, H + 4);
-  ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
-  // 天空：暖=晚霞橙，冷=青灰蓝
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  const r0 = 40 + warm * 200, g0 = 60 + warm * 90, b0 = 90 + (1 - warm) * 90;
-  const r1 = 20 + warm * 120, g1 = 25 + warm * 60, b1 = 50 + (1 - warm) * 100;
-  sky.addColorStop(0, `rgb(${r0 | 0},${g0 | 0},${b0 | 0})`);
-  sky.addColorStop(1, `rgb(${r1 | 0},${g1 | 0},${b1 | 0})`);
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-  // 远山轮廓：边缘强度决定山有多"硬"（对比度/层数）
-  const ridges = 2 + Math.round(edge * 2);
-  for (let i = 0; i < ridges; i++) {
-    const base = H * (0.45 + i * 0.18);
-    const dark = 30 + i * 25, lightAmt = warm * 40;
-    ctx.beginPath();
-    ctx.moveTo(0, H);
-    ctx.lineTo(0, base);
-    const seg = 4 + i * 2;
-    for (let s = 1; s <= seg; s++) {
-      const sx = W / seg * s;
-      const sy = base - Math.sin(s * (2.1 + i) + i * 3 + edge * 5) * (4 + edge * 10);
-      ctx.lineTo(sx, sy);
-    }
-    ctx.lineTo(W, H); ctx.closePath();
-    ctx.fillStyle = `rgb(${dark + lightAmt | 0},${dark * 0.9 + lightAmt * 0.6 | 0},${dark * 0.8 | 0})`;
-    ctx.fill();
+  ctx.strokeStyle = 'rgba(150,200,220,.07)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < cols; i++){
+    const x = Math.round(w * i / cols) + 0.5;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
   }
-  // 纹理颗粒（模拟照片噪点）
-  ctx.fillStyle = "rgba(255,255,255,.08)";
-  for (let i = 0; i < 30; i++) {
-    const nx = (i * 17.3 + edge * 40) % W, ny = (i * 29.7 + warm * 30) % H;
-    ctx.fillRect(nx, ny, 1.5, 1.5);
+  for (let i = 1; i < rows; i++){
+    const y = Math.round(h * i / rows) + 0.5;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
   }
   ctx.restore();
 }
 
-/* 探针拖拽 */
-function pointerWorld(e) {
-  const r = dataCv.getBoundingClientRect();
-  const px = (e.clientX - r.left) / r.width * dataCv.width;
-  const py = (e.clientY - r.top) / r.height * dataCv.height;
-  return toWorld(px, py, dataCv.width, dataCv.height);
-}
-dataCv.addEventListener("pointerdown", e => {
-  if (!$("showProbe").checked) return;
-  const wpt = pointerWorld(e);
-  const dx = wpt[0] - state.probe[0], dy = wpt[1] - state.probe[1];
-  if (Math.hypot(dx, dy) < 0.3) { state.dragging = true; dataCv.setPointerCapture(e.pointerId); }
-});
-dataCv.addEventListener("pointermove", e => {
-  if (!state.dragging) return;
-  state.probe = pointerWorld(e).map(v => Math.max(-1, Math.min(1, v)));
-});
-dataCv.addEventListener("pointerup", () => state.dragging = false);
+/* ---------- 渲染：波形 ---------- */
 
-/* =====================================================
-   5. 网络画布：结构图 + 权重边 + 脉冲动画 + 手改权重
-   ===================================================== */
-let nodePos = [], edgeGeom = [];
-function layoutNet() {
-  const w = netCv.width, h = netCv.height;
-  const sizes = state.net.sizes;
-  const padX = 55, padY = 45;
-  nodePos = [];
-  for (let l = 0; l < sizes.length; l++) {
-    const x = padX + l * (w - 2 * padX) / (sizes.length - 1);
-    const col = [];
-    for (let j = 0; j < sizes[l]; j++) {
-      const y = padY + (j + 0.5) * (h - 2 * padY) / sizes[l];
-      col.push([x, y]);
+function drawWave(cv, samples, analysis){
+  const size = fitCanvas(cv, 132);
+  const ctx = size.ctx, w = size.w, h = size.h;
+  drawGrid(ctx, w, h, 10, 4);
+
+  const mid = h / 2;
+  const n = samples.length;
+  const step = Math.max(1, Math.floor(n / w));
+
+  ctx.beginPath();
+  ctx.strokeStyle = 'rgba(86,224,192,.85)';
+  ctx.lineWidth = 1.1;
+  for (let x = 0; x < w; x++){
+    const i0 = x * step;
+    let lo = 0, hi = 0;
+    for (let i = 0; i < step; i++){
+      const v = samples[i0 + i] || 0;
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
     }
-    nodePos.push(col);
+    const y1 = mid - hi * (mid - 6);
+    const y2 = mid - lo * (mid - 6);
+    ctx.moveTo(x + 0.5, y1);
+    ctx.lineTo(x + 0.5, Math.max(y2, y1 + 0.6));
   }
-  edgeGeom = [];
-  for (let l = 0; l < state.net.W.length; l++)
-    for (let j = 0; j < state.net.W[l].length; j++)
-      for (let k = 0; k < state.net.W[l][j].length; k++)
-        edgeGeom.push({ l, j, k,
-          x1: nodePos[l][k][0], y1: nodePos[l][k][1],
-          x2: nodePos[l + 1][j][0], y2: nodePos[l + 1][j][1] });
-}
+  ctx.stroke();
 
-function drawNetCanvas() {
-  const w = netCv.width, h = netCv.height, net = state.net;
-  nctx.clearRect(0, 0, w, h);
-  nctx.fillStyle = "#10151f"; nctx.fillRect(0, 0, w, h);
-
-  // 边
-  for (const e of edgeGeom) {
-    const wgt = net.W[e.l][e.j][e.k];
-    const mag = Math.min(1, Math.abs(wgt) / 3);
-    nctx.beginPath();
-    nctx.moveTo(e.x1, e.y1); nctx.lineTo(e.x2, e.y2);
-    nctx.strokeStyle = wgt >= 0
-      ? `rgba(255,92,92,${0.18 + mag * 0.7})`
-      : `rgba(53,196,220,${0.18 + mag * 0.7})`;
-    nctx.lineWidth = 0.6 + mag * 3.2;
-    if (state.selEdge && state.selEdge.l === e.l && state.selEdge.j === e.j && state.selEdge.k === e.k) {
-      nctx.strokeStyle = "#ffd76b"; nctx.lineWidth += 1.5;
+  /* 分帧竖线 */
+  if (analysis){
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,180,84,.16)';
+    ctx.lineWidth = 1;
+    const total = analysis.nFrames;
+    for (let f = 0; f < total; f += Math.max(1, Math.round(total / 90))){
+      const x = (f * analysis.hopLen) / n * w;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+      ctx.stroke();
     }
-    nctx.stroke();
+    ctx.restore();
   }
 
-  // 脉冲动画（前向：白点 左→右；反向：黄绿点 右→左）
-  const pulses = net.pulses;
-  const showGrad = $("showGrad").checked;
-  for (let i = pulses.length - 1; i >= 0; i--) {
-    const p = pulses[i]; p.t = (p.t || 0) + 0.05;
-    const e = edgeGeom.find(g => g.l === p.i && g.j === p.j && g.k === p.k);
-    if (!e) { pulses.splice(i, 1); continue; }
-    const back = showGrad && i % 2 === 1;   // 一半脉冲画成反向(梯度)
-    const t = back ? 1 - p.t : p.t;
-    if (p.t >= 1) { pulses.splice(i, 1); continue; }
-    const x = e.x1 + (e.x2 - e.x1) * t, y = e.y1 + (e.y2 - e.y1) * t;
-    nctx.beginPath(); nctx.arc(x, y, 2 + p.s * 2.5, 0, 7);
-    nctx.fillStyle = back ? `rgba(63,185,80,${p.s})` : `rgba(255,255,255,${p.s * 0.9})`;
-    nctx.fill();
-  }
+  ctx.fillStyle = 'rgba(95,116,128,.9)';
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.fillText('± 振幅', 8, 14);
+}
 
-  // 节点（点亮 = 探针处的激活值）
-  const probeAct = net.acts;
-  for (let l = 0; l < nodePos.length; l++)
-    for (let j = 0; j < nodePos[l].length; j++) {
-      const [x, y] = nodePos[l][j];
-      const a = probeAct[l] ? probeAct[l][j] : 0;
-      const glow = Math.min(1, Math.abs(a));
-      const grad = nctx.createRadialGradient(x, y, 2, x, y, 15);
-      const base = l === nodePos.length - 1 ? "255,158,60" : "88,166,255";
-      grad.addColorStop(0, `rgba(${base},${0.25 + glow * 0.75})`);
-      grad.addColorStop(1, `rgba(${base},0.12)`);
-      nctx.beginPath(); nctx.arc(x, y, 14, 0, 7);
-      nctx.fillStyle = grad; nctx.fill();
-      nctx.strokeStyle = "rgba(255,255,255,.35)"; nctx.lineWidth = 1; nctx.stroke();
-      nctx.fillStyle = "#cfe3ff"; nctx.font = "10px Consolas,monospace";
-      nctx.textAlign = "center";
-      nctx.fillText(a.toFixed(2), x, y + 3.5);
+/* ---------- 渲染：频谱图 ---------- */
+
+function drawSpectrogram(cv, an, selFrame){
+  const size = fitCanvas(cv, 250);
+  const ctx = size.ctx, w = size.w, h = size.h;
+  const padL = 40, padB = 18;
+  const gw = w - padL, gh = h - padB;
+
+  const img = ctx.createImageData(gw, gh);
+  const data = img.data;
+  const fMin = 60, fMax = 7800;
+  const logRatio = Math.log(fMax / fMin);
+  const maxMag = an.maxMag;
+
+  for (let y = 0; y < gh; y++){
+    const f = fMin * Math.exp(logRatio * (1 - y / (gh - 1)));
+    let bin = Math.round(f * an.nFft / SR);
+    if (bin > an.nBins - 1) bin = an.nBins - 1;
+    for (let x = 0; x < gw; x++){
+      const fr = Math.min(an.nFrames - 1, Math.floor(x / gw * an.nFrames));
+      const mag = an.spec[fr * an.nBins + bin];
+      let t = 20 * Math.log10(mag / maxMag + 1e-6);
+      t = (t + 72) / 72;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const idx = (t * 255) | 0;
+      const o = (y * gw + x) * 4;
+      data[o] = SPECTRUM_LUT[idx * 3];
+      data[o + 1] = SPECTRUM_LUT[idx * 3 + 1];
+      data[o + 2] = SPECTRUM_LUT[idx * 3 + 2];
+      data[o + 3] = 255;
     }
-  // 层标签
-  nctx.fillStyle = "#8b96a5"; nctx.font = "11px sans-serif"; nctx.textAlign = "center";
-  const names = ["照片特征输入", "特征探测器 · 一层", "组合判断 · 二层", "汇总输出"];
-  nodePos.forEach((col, l) => nctx.fillText(names[l], col[0][0], h - 12));
-  // 输入 / 输出节点语义标签
-  nctx.fillStyle = "#cfe3ff"; nctx.font = "10px sans-serif";
-  if (nodePos[0]) {
-    nctx.textAlign = "right";
-    nodePos[0].forEach((p, i) => nctx.fillText(["边缘强度", "暖色浓度"][i] || "", p[0] - 20, p[1] + 3));
   }
-  if (nodePos[nodePos.length - 1]) {
-    nctx.textAlign = "left";
-    const last = nodePos[nodePos.length - 1][0];
-    nctx.fillText("📸 风景照概率", last[0] + 20, last[1] + 3);
+  ctx.putImageData(img, padL, 0);
+
+  /* 频率刻度 */
+  ctx.fillStyle = 'rgba(95,116,128,.95)';
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.textAlign = 'right';
+  const ticks = [100, 500, 1000, 2000, 4000, 8000];
+  for (let i = 0; i < ticks.length; i++){
+    const f = ticks[i];
+    const y = (1 - Math.log(f / fMin) / logRatio) * (gh - 1);
+    if (y < 4 || y > gh - 4) continue;
+    ctx.fillText(f >= 1000 ? (f / 1000) + 'k' : String(f), padL - 6, y + 3);
+    ctx.strokeStyle = 'rgba(150,200,220,.10)';
+    ctx.beginPath();
+    ctx.moveTo(padL, y + 0.5);
+    ctx.lineTo(w, y + 0.5);
+    ctx.stroke();
+  }
+  ctx.textAlign = 'left';
+
+  /* 选中帧 */
+  if (selFrame != null && an.nFrames > 0){
+    const x = padL + (selFrame + 0.5) / an.nFrames * gw;
+    ctx.strokeStyle = 'rgba(255,180,84,.8)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 0.5, 0);
+    ctx.lineTo(x + 0.5, gh);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,180,84,.95)';
+    ctx.font = '10px ui-monospace,monospace';
+    const label = '帧 ' + selFrame;
+    const tw = ctx.measureText(label).width;
+    const lx = Math.min(x + 5, w - tw - 6);
+    ctx.fillRect(lx - 3, gh - 15, tw + 6, 13);
+    ctx.fillStyle = '#0a1014';
+    ctx.fillText(label, lx, gh - 5);
   }
 }
 
-/* ---- 点击连线改权重 ---- */
-function distToSeg(px, py, e) {
-  const vx = e.x2 - e.x1, vy = e.y2 - e.y1;
-  const t = Math.max(0, Math.min(1, ((px - e.x1) * vx + (py - e.y1) * vy) / (vx * vx + vy * vy)));
-  return Math.hypot(px - (e.x1 + t * vx), py - (e.y1 + t * vy));
-}
-function netPx(e) {
-  const r = netCv.getBoundingClientRect();
-  return [(e.clientX - r.left) / r.width * netCv.width,
-          (e.clientY - r.top) / r.height * netCv.height];
-}
-netCv.addEventListener("click", e => {
-  const [px, py] = netPx(e);
-  let best = null, bestD = 12;
-  for (const g of edgeGeom) {
-    const d = distToSeg(px, py, g);
-    if (d < bestD) { bestD = d; best = g; }
+/* ---------- 渲染：MEL 滤波器组 ---------- */
+
+function drawMel(cv, an, selFrame){
+  const size = fitCanvas(cv, 140);
+  const ctx = size.ctx, w = size.w, h = size.h;
+  const padL = 34, padB = 16;
+  const gw = w - padL, gh = h - padB;
+  drawGrid(ctx, gw, gh, 6, 3);
+
+  const freqs = [];
+  for (let b = 0; b < an.melBands; b++){
+    const flt = an.mel[b];
+    const lo = flt.lo * SR / an.nFft;
+    const hi = (flt.lo + flt.w.length - 1) * SR / an.nFft;
+    freqs.push([lo, hi]);
+    const x1 = Math.log(1 + lo / 60) / Math.log(1 + 8000 / 60) * gw;
+    const y = gh;
+    ctx.beginPath();
+    ctx.moveTo(padL + x1, y);
+    for (let k = 0; k < flt.w.length; k++){
+      const f = (flt.lo + k) * SR / an.nFft;
+      const xx = Math.log(1 + f / 60) / Math.log(1 + 8000 / 60) * gw;
+      ctx.lineTo(padL + xx, y - flt.w[k] * gh * 0.9);
+    }
+    ctx.lineTo(padL + x1 + 0.001, y);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(86,224,192,.055)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(86,224,192,.30)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
   }
-  state.selEdge = best;
-  if (best) {
-    const wp = $("weightPanel");
-    wp.classList.add("show");
-    $("wpTitle").textContent = `连线 W[${best.l}][${best.j}][${best.k}]`;
-    const cur = state.net.W[best.l][best.j][best.k];
-    $("wpSlider").value = Math.max(-4, Math.min(4, cur));
-    $("wpVal").textContent = cur.toFixed(3);
-    state.boundaryDirty = true;
-  } else {
-    $("weightPanel").classList.remove("show");
+
+  /* 选中帧的 MEL 能量 */
+  const fr = Math.min(an.nFrames - 1, selFrame || 0);
+  let maxE = 1e-9;
+  const energies = [];
+  for (let b = 0; b < an.melBands; b++){
+    const flt = an.mel[b];
+    let acc = 0;
+    for (let k = 0; k < flt.w.length; k++){
+      const mg = an.spec[fr * an.nBins + flt.lo + k];
+      acc += flt.w[k] * mg * mg;
+    }
+    energies.push(acc);
+    if (acc > maxE) maxE = acc;
   }
-});
-$("wpSlider").addEventListener("input", e => {
-  if (!state.selEdge) return;
-  const v = +e.target.value;
-  state.net.W[state.selEdge.l][state.selEdge.j][state.selEdge.k] = v;
-  $("wpVal").textContent = v.toFixed(3);
-  state.boundaryDirty = true;
-});
-$("wpClose").addEventListener("click", () => {
-  state.selEdge = null; $("weightPanel").classList.remove("show");
-});
+  for (let b = 0; b < an.melBands; b++){
+    const flt = an.mel[b];
+    const lo = flt.lo * SR / an.nFft;
+    const hi = (flt.lo + flt.w.length - 1) * SR / an.nFft;
+    const x1 = Math.log(1 + lo / 60) / Math.log(1 + 8000 / 60) * gw + padL;
+    const x2 = Math.log(1 + hi / 60) / Math.log(1 + 8000 / 60) * gw + padL;
+    const v = Math.sqrt(energies[b] / maxE);
+    ctx.fillStyle = 'rgba(255,180,84,.55)';
+    ctx.fillRect(x1, gh - v * gh * 0.85, Math.max(1.2, x2 - x1 - 1), v * gh * 0.85);
+  }
 
-/* =====================================================
-   6. 损失曲线
-   ===================================================== */
-function drawLoss() {
-  const w = lossCv.width, h = lossCv.height;
-  lctx.clearRect(0, 0, w, h);
-  lctx.fillStyle = "#10151f"; lctx.fillRect(0, 0, w, h);
-  const hist = state.lossHist;
-  if (hist.length < 2) return;
-  const max = Math.max(0.15, ...hist.slice(-200));
-  lctx.beginPath();
-  hist.forEach((v, i) => {
-    const x = i / (hist.length - 1) * (w - 16) + 8;
-    const y = h - 10 - (v / max) * (h - 22);
-    i ? lctx.lineTo(x, y) : lctx.moveTo(x, y);
-  });
-  lctx.strokeStyle = "#58a6ff"; lctx.lineWidth = 1.6; lctx.stroke();
-  lctx.fillStyle = "#8b96a5"; lctx.font = "10px sans-serif";
-  lctx.fillText(max.toFixed(2), 8, 14);
-  lctx.fillText("0", 8, h - 14);
+  ctx.fillStyle = 'rgba(95,116,128,.95)';
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.fillText('26 带', 6, 13);
+  ctx.fillText('60Hz', padL, h - 4);
+  ctx.textAlign = 'right';
+  ctx.fillText('8kHz', w - 2, h - 4);
+  ctx.textAlign = 'left';
 }
 
-/* =====================================================
-   7. 演示模式：一张照片的完整"过审"过程
-   ===================================================== */
-let demoBuiltFor = null, demoCards = [];
+/* ---------- 渲染：单帧频谱 ---------- */
 
-function demoWorld() {
-  // 滑块 0~100 → 网络输入 -1~1
-  return [
-    +$("demoEdge").value / 100 * 2 - 1,
-    +$("demoWarm").value / 100 * 2 - 1,
-  ];
+function drawFrameSpectrum(cv, an, selFrame){
+  const size = fitCanvas(cv, 140);
+  const ctx = size.ctx, w = size.w, h = size.h;
+  const padL = 30, padB = 16;
+  const gw = w - padL, gh = h - padB;
+  drawGrid(ctx, gw, gh, 6, 3);
+
+  const fr = Math.min(an.nFrames - 1, selFrame || 0);
+  const maxMag = an.maxMag;
+
+  /* MEL 带背景 */
+  for (let b = 0; b < an.melBands; b++){
+    const flt = an.mel[b];
+    const lo = flt.lo * SR / an.nFft;
+    const hi = (flt.lo + flt.w.length - 1) * SR / an.nFft;
+    const x1 = Math.log(1 + lo / 60) / Math.log(1 + 8000 / 60) * gw;
+    const x2 = Math.log(1 + hi / 60) / Math.log(1 + 8000 / 60) * gw;
+    if (b % 2 === 0){
+      ctx.fillStyle = 'rgba(150,200,220,.045)';
+      ctx.fillRect(padL + x1, 0, Math.max(1, x2 - x1), gh);
+    }
+  }
+
+  ctx.beginPath();
+  ctx.strokeStyle = 'rgba(122,168,255,.95)';
+  ctx.lineWidth = 1.2;
+  for (let bin = 1; bin < an.nBins; bin++){
+    const f = bin * SR / an.nFft;
+    if (f < 60) continue;
+    if (f > 8000) break;
+    const x = padL + Math.log(1 + f / 60) / Math.log(1 + 8000 / 60) * gw;
+    const mag = an.spec[fr * an.nBins + bin];
+    let t = 20 * Math.log10(mag / maxMag + 1e-6);
+    t = Math.max(0, Math.min(1, (t + 72) / 72));
+    const y = gh - t * gh * 0.95;
+    if (bin === 1) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(95,116,128,.95)';
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.fillText('dB', 6, 13);
+  ctx.fillText('60Hz', padL, h - 4);
+  ctx.textAlign = 'right';
+  ctx.fillText('8kHz', w - 2, h - 4);
+  ctx.textAlign = 'left';
 }
-function fmt(v) { return (v >= 0 ? "+" : "") + v.toFixed(2); }
 
-// 第一层探测器按权重取向起"人设"名
-function layer1Name(j) {
-  const we = state.net.W[0][j][0], ww = state.net.W[0][j][1];
-  const mag = Math.abs(we) + Math.abs(ww);
-  const base = (we >= 0 && ww >= 0) ? "啥都爱派"
-             : (we >= 0 && ww < 0)  ? "轮廓派"
-             : (we < 0  && ww >= 0) ? "氛围派"
-             :                        "高冷派";
-  return (mag > 2.2 ? "超级" : mag < 0.8 ? "佛系" : "") + base;
+/* ---------- 渲染：MFCC 热力图 ---------- */
+
+function drawMfcc(cv, an, selFrame){
+  const size = fitCanvas(cv, 150);
+  const ctx = size.ctx, w = size.w, h = size.h;
+  const padL = 34, padB = 18;
+  const gw = w - padL, gh = h - padB;
+  const off = document.createElement('canvas');
+  off.width = an.nFrames;
+  off.height = an.keep;
+  const octx = off.getContext('2d');
+  const img = octx.createImageData(an.nFrames, an.keep);
+
+  /* 逐行归一化：不同阶的倒谱系数取值范围差很多，统一色标会把细节压平 */
+  const rowMin = new Float64Array(an.keep);
+  const rowSpan = new Float64Array(an.keep);
+  for (let k = 0; k < an.keep; k++){
+    let a = Infinity, b = -Infinity;
+    for (let f = 0; f < an.nFrames; f++){
+      const v = an.mfcc[f * an.keep + k];
+      if (v < a) a = v;
+      if (v > b) b = v;
+    }
+    rowMin[k] = a;
+    rowSpan[k] = Math.max(1e-6, b - a);
+  }
+
+  for (let f = 0; f < an.nFrames; f++){
+    for (let k = 0; k < an.keep; k++){
+      const v = (an.mfcc[f * an.keep + k] - rowMin[k]) / rowSpan[k];
+      const idx = Math.max(0, Math.min(255, (v * 255) | 0));
+      const o = ((an.keep - 1 - k) * an.nFrames + f) * 4;
+      img.data[o] = DIVERGE_LUT[idx * 3];
+      img.data[o + 1] = DIVERGE_LUT[idx * 3 + 1];
+      img.data[o + 2] = DIVERGE_LUT[idx * 3 + 2];
+      img.data[o + 3] = 255;
+    }
+  }
+  octx.putImageData(img, 0, 0);
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(off, padL, 0, gw, gh);
+  ctx.restore();
+
+  /* 行标签 */
+  ctx.fillStyle = 'rgba(95,116,128,.95)';
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.textAlign = 'right';
+  const step = Math.ceil(an.keep / 6);
+  for (let k = 0; k < an.keep; k += step){
+    const y = (an.keep - 1 - k + 0.5) / an.keep * gh;
+    ctx.fillText('c' + k, padL - 6, y + 3);
+  }
+  ctx.textAlign = 'left';
+
+  if (selFrame != null && an.nFrames > 0){
+    const x = padL + (selFrame + 0.5) / an.nFrames * gw;
+    ctx.strokeStyle = 'rgba(255,180,84,.85)';
+    ctx.beginPath();
+    ctx.moveTo(x + 0.5, 0);
+    ctx.lineTo(x + 0.5, gh);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = 'rgba(95,116,128,.95)';
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.fillText('时间 →', w - 46, h - 4);
 }
-const CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯";
 
-function buildDemo() {
-  demoBuiltFor = state.net;
-  const hid = $("demoHidden");
-  hid.innerHTML = "<h3>🕸️ 隐藏层 · 探测器们逐个\"过审\"</h3>";
-  demoCards = [];
-  const L = state.net.W.length;
-  for (let l = 0; l < L; l++) {
-    const t = document.createElement("div");
-    t.className = "demo-layertitle";
-    t.textContent = l === 0 ? "── 第一层：特征探测器（各有各的偏好） ──" : "── 第二层：组合研究员（汇总探测器们的发现） ──";
-    hid.appendChild(t);
-    for (let j = 0; j < state.net.W[l].length; j++) {
-      const card = document.createElement("div");
-      card.className = "det-card";
-      card.innerHTML =
-        '<div class="det-name"></div>' +
-        '<div class="det-calc"></div>' +
-        '<div class="det-barwrap"><div class="bar-center"></div><div class="det-barfill"></div></div>' +
-        '<div class="det-act"></div>';
-      hid.appendChild(card);
-      demoCards.push({
-        l, j, el: card,
-        nameEl: card.querySelector(".det-name"),
-        calcEl: card.querySelector(".det-calc"),
-        fillEl: card.querySelector(".det-barfill"),
-        actEl:  card.querySelector(".det-act"),
+/* ---------- 渲染：声纹向量 ---------- */
+
+function drawVector(cv, feat, color){
+  const size = fitCanvas(cv, 176);
+  const ctx = size.ctx, w = size.w, h = size.h;
+  const padL = 8, padR = 8, padT = 22, padB = 26;
+  const gw = w - padL - padR, gh = h - padT - padB;
+  const dim = feat.length;
+  const half = dim / 2;
+  const maxV = Math.max(1e-6, Math.max.apply(null, Array.from(feat, Math.abs)));
+
+  const midY = padT + gh / 2;
+  ctx.strokeStyle = 'rgba(150,200,220,.16)';
+  ctx.beginPath();
+  ctx.moveTo(padL, midY + 0.5);
+  ctx.lineTo(w - padR, midY + 0.5);
+  ctx.stroke();
+
+  const barW = gw / dim;
+  for (let i = 0; i < dim; i++){
+    const x = padL + i * barW;
+    const v = feat[i] / maxV;
+    const hh = Math.abs(v) * (gh / 2 - 2);
+    const y = v >= 0 ? midY - hh : midY;
+    ctx.fillStyle = i < half
+      ? 'rgba(86,224,192,.75)'
+      : 'rgba(122,168,255,.75)';
+    if (color){
+      ctx.fillStyle = color;
+      ctx.globalAlpha = i < half ? 0.85 : 0.55;
+    }
+    ctx.fillRect(x + 1, y, Math.max(1, barW - 2), Math.max(1, hh));
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.fillStyle = 'rgba(95,116,128,.95)';
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.fillText('← 12 维均值（常态音色）', padL, 13);
+  ctx.textAlign = 'right';
+  ctx.fillText('12 维标准差（变化幅度）→', w - padR, 13);
+  ctx.textAlign = 'center';
+  ctx.fillText('0', padL + gw / 2, h - 8);
+  ctx.textAlign = 'left';
+}
+
+/* ---------- 全局样本切换 ---------- */
+
+function setCurrent(samples, label){
+  const an = analyze(samples);
+  state.current = { samples: samples, label: label, an: an };
+  state.selFrame = Math.floor(an.nFrames / 2);
+  renderSpecimen();
+  return state.current;
+}
+
+function renderSpecimen(){
+  if (!state.current) return;
+  const cur = state.current;
+  const an = cur.an;
+
+  $('#srcName').textContent = cur.label;
+
+  const dur = (cur.samples.length / SR).toFixed(2);
+  const voiced = Math.round(an.feat.voicedRatio * 100);
+  $('#srcMeta').innerHTML =
+    '<li>时长 <b>' + dur + ' s</b></li>' +
+    '<li>有效帧 <b>' + an.feat.nVoiced + ' / ' + an.nFrames + '</b>（' + voiced + '%）</li>' +
+    '<li>中位基频 <b>' + (an.f0Median ? an.f0Median.toFixed(1) : '—') + ' Hz</b></li>' +
+    '<li>帧长 <b>' + an.frameLen + '</b> 样本 · 帧移 <b>' + an.hopLen + '</b> 样本</li>' +
+    '<li>FFT <b>' + an.nFft + '</b> 点 · MEL <b>' + an.melBands + '</b> 带 · 倒谱 <b>' + an.keep + '</b> 维</li>';
+
+  drawWave($('#cvWave'), cur.samples, an);
+  drawSpectrogram($('#cvSpec'), an, state.selFrame);
+  drawMel($('#cvMel'), an, state.selFrame);
+  drawFrameSpectrum($('#cvFrame'), an, state.selFrame);
+  drawMfcc($('#cvMfcc'), an, state.selFrame);
+  drawVector($('#cvCard'), an.feat.vec, null);
+
+  $('#frameLabel').textContent = '帧 ' + state.selFrame;
+}
+
+/* ---------- 01 盲听 ---------- */
+
+const QUIZ_ROUNDS = [
+  { a: [0, 1], b: [0, 2], same: true },
+  { a: [0, 3], b: [1, 3], same: false },
+  { a: [2, 1], b: [2, 4], same: true },
+  { a: [1, 2], b: [2, 2], same: false },
+  { a: [1, 5], b: [1, 1], same: true }
+];
+
+const quizAnswers = [];
+
+function buildQuiz(){
+  const host = $('#quiz');
+  host.innerHTML = '';
+  quizAnswers.length = 0;
+  QUIZ_ROUNDS.forEach(function(round, i){
+    const row = document.createElement('div');
+    row.className = 'qrow';
+    row.innerHTML =
+      '<span class="qno">' + String(i + 1).padStart(2, '0') + '</span>' +
+      '<span class="qbody">' +
+        '<button class="btn sm" data-play="a">▶ A</button>' +
+        '<button class="btn sm" data-play="b">▶ B</button>' +
+      '</span>' +
+      '<span class="qans">' +
+        '<button class="btn sm" data-ans="same">同一人</button>' +
+        '<button class="btn sm" data-ans="diff">不是同一人</button>' +
+      '</span>' +
+      '<span class="qres">—</span>';
+    host.appendChild(row);
+
+    const play = function(which){
+      const spec = which === 'a' ? round.a : round.b;
+      const clip = synthesizeVoice(spec[0], spec[1], { seconds: 1.4 });
+      playSamples(clip);
+    };
+    row.querySelector('[data-play="a"]').addEventListener('click', function(){ play('a'); });
+    row.querySelector('[data-play="b"]').addEventListener('click', function(){ play('b'); });
+
+    $$('[data-ans]', row).forEach(function(btn){
+      btn.addEventListener('click', function(){
+        if (quizAnswers[i]) return;
+        const guess = btn.dataset.ans === 'same';
+        const ok = guess === round.same;
+        quizAnswers[i] = ok;
+        row.classList.add('done');
+        const res = row.querySelector('.qres');
+        res.textContent = (ok ? '✓ 猜对' : '✗ 猜错');
+        res.className = 'qres ' + (ok ? 'ok' : 'no');
+        $$('[data-ans]', row).forEach(function(b){ b.disabled = true; });
+        updateQuizScore();
       });
-    }
+    });
+  });
+  updateQuizScore();
+}
+
+function updateQuizScore(){
+  const done = quizAnswers.filter(function(v){ return typeof v === 'boolean'; });
+  const right = done.filter(Boolean).length;
+  $('#quizScore').textContent = '得分 ' + right + ' / ' + QUIZ_ROUNDS.length +
+    (done.length === QUIZ_ROUNDS.length ? '  ·  已答完' : '');
+  if (done.length === QUIZ_ROUNDS.length){
+    const acc = right / QUIZ_ROUNDS.length;
+    $('#quizFoot').textContent = acc >= 0.8
+      ? '你听得挺准。但请注意：你赢的原因可能是音高差别很明显，而真实场景里同一个人的音高也会变。'
+      : '接近瞎猜，很正常。人耳判断「陌生人的声音」时依赖的是音高、口音、语速这些表面线索，一旦这些被抹平，耳朵就没有可靠依据了。';
   }
 }
 
-function renderDemo() {
-  if (demoBuiltFor !== state.net) buildDemo();
-  const n = state.net;
-  const x = demoWorld();
-  const prob = n.forward(x);          // 演示输入走一遍网络，acts 里留下每层激活值
+/* ---------- 02 采样与录音 ---------- */
 
-  $("dvEdge").textContent = Math.round((x[0] + 1) / 2 * 100) + "%";
-  $("dvWarm").textContent = Math.round((x[1] + 1) / 2 * 100) + "%";
+function setSourceBusy(on){
+  $$('[data-sample]').forEach(function(b){ b.disabled = on; });
+  $('#btnRec2').disabled = on;
+}
 
-  // 迷你照片
-  const pctx = $("demoPhoto").getContext("2d");
-  pctx.clearRect(0, 0, 64, 50);
-  drawMiniPhoto(pctx, 3, 3, x[0], x[1]);
-
-  // 每位探测器 / 研究员的卡片
-  for (const c of demoCards) {
-    const a = n.acts[c.l + 1][c.j];   // 该节点激活值 (tanh: -1~1)
-    if (c.l === 0) {
-      c.nameEl.textContent = "探测器 " + CIRCLED[c.j] + " · " + layer1Name(c.j);
-      c.calcEl.textContent =
-        `${fmt(n.W[0][c.j][0])}×边缘 + ${fmt(n.W[0][c.j][1])}×暖色 + ${fmt(n.b[0][c.j])} → tanh`;
-    } else {
-      // 第二层：挑出它最"在意"的两个上游探测器展示
-      const w = n.W[1][c.j].map((v, k) => ({ k, v }));
-      w.sort((p, q) => Math.abs(q.v) - Math.abs(p.v));
-      const top = w.slice(0, 2);
-      c.nameEl.textContent = "研究员 " + CIRCLED[c.j] + " · 组合判断";
-      c.calcEl.textContent =
-        top.map(t => `${fmt(t.v)}×探测器${CIRCLED[t.k]}`).join(" ") +
-        ` + … + ${fmt(n.b[1][c.j])} → tanh`;
-    }
-    // 激活条：中点=0，左负右正
-    const pct = Math.min(1, Math.abs(a)) * 50;
-    c.fillEl.style.left  = a >= 0 ? "50%" : (50 - pct) + "%";
-    c.fillEl.style.width = pct + "%";
-    c.fillEl.style.background = a >= 0 ? "#58a6ff" : "#ff5c5c";
-    c.actEl.textContent = "激活值 a = " + fmt(a) + (a >= 0 ? "（觉得像风景）" : "（觉得不像）");
+function loadSample(i, forTest){
+  const clip = synthesizeVoice(i, 1 + (i * 3) % 5, { seconds: 1.6 });
+  if (forTest){
+    state.test = { samples: clip, label: '样例 ' + VOICE_PRESETS[i].id };
+    $('#testName').textContent = state.test.label;
+    renderScores();
+  } else {
+    setCurrent(clip, '内置样例 ' + VOICE_PRESETS[i].id + ' · ' + VOICE_PRESETS[i].name);
   }
-
-  // 输出层
-  $("demoOutCalc").textContent =
-    "综合全部 " + n.W[n.W.length - 1][0].length + " 位一层数据与 " +
-    n.W[1].length + " 位研究员的意见 → sigmoid";
-  $("demoProb").textContent = (prob * 100).toFixed(1) + "%";
-  $("demoProb").style.color = prob > 0.5 ? "#ffa657" : "#58a6ff";
-  $("demoProbBar").style.width = (prob * 100).toFixed(1) + "%";
-  $("demoVerdict").textContent = prob > 0.5
-    ? "✅ 判定：是风景照，收进「风景」相册！"
-    : "🗂️ 判定：不是风景照，归入「其他」相册";
-  $("demoVerdict").style.color = prob > 0.5 ? "#ffa657" : "#58a6ff";
-  $("demoWarn").textContent = state.epoch > 0 && state.acc < 0.7
-    ? `⚠️ 探测器还在训练中（当前命中率 ${Math.round(state.acc * 100)}%），判断可能不可靠`
-    : (state.epoch === 0 ? "⚠️ 还没开始训练：权重是随机的，判断纯靠猜——点上方「开始训练」看它学会" : "");
 }
 
-$("demoEdge").addEventListener("input", renderDemo);
-$("demoWarm").addEventListener("input", renderDemo);
-$("demoRandom").addEventListener("click", () => {
-  $("demoEdge").value = Math.round(Math.random() * 100);
-  $("demoWarm").value = Math.round(Math.random() * 100);
-  renderDemo();
-});
+function bindRecorder(btnId, rowId, stateId, barId, onDone){
+  const btn = $('#' + btnId);
+  btn.addEventListener('click', function(){
+    if (btn.classList.contains('on')) return;
+    btn.classList.add('on');
+    $('#' + rowId).hidden = false;
+    const label = $('#' + stateId);
+    const bar = $('#' + barId);
+    label.textContent = '录音中 0.0s';
 
-/* =====================================================
-   8. 主循环
-   ===================================================== */
-let demoTick = 0;
-function frame() {
-  if (state.running)
-    for (let i = 0; i < state.stepsPerFrame; i++) trainStep();
-  // 探针前向传播：点亮网络节点（探针永远决定右侧网络的"输入"）
-  state.net.forward(state.probe);
-  drawDataCanvas();
-  drawNetCanvas();
-  drawLoss();
-  // 演示面板低频刷新（训练中权重在变，卡片数字要跟着动）
-  if (++demoTick % 6 === 0) renderDemo();
-  requestAnimationFrame(frame);
+    recordClip({
+      onTick: function(el, rms){
+        label.textContent = '录音中 ' + el.toFixed(1) + 's';
+        bar.style.width = Math.min(100, rms * 420) + '%';
+      },
+      onStart: function(){ /* noop */ }
+    }).then(function(buffer){
+      return toMono16k(buffer);
+    }).then(function(samples){
+      onDone(samples);
+    }).catch(function(err){
+      const msg = String(err && err.message || err);
+      let tip = '录音失败：' + msg;
+      if (/permission|denied|NotAllowed/i.test(msg)){
+        tip = '麦克风权限被拒绝。可以直接用上面的内置样例走完整流程。';
+      } else if (/secure|not supported/i.test(msg)){
+        tip = '当前环境不允许调用麦克风（需要 https 或 localhost）。内置样例同样可以体验全部功能。';
+      }
+      label.textContent = '';
+      $('#' + rowId).querySelector('.hint').textContent = tip;
+    }).finally(function(){
+      btn.classList.remove('on');
+      bar.style.width = '0%';
+      setTimeout(function(){ $('#' + rowId).hidden = true; }, 1400);
+    });
+  });
 }
 
-/* ---- 启动 ---- */
-rebuildData();
-buildNet();
-layoutNet();
-frame();
-// 结构变化时重新布局
-$("hidden").addEventListener("input", layoutNet);
+/* ---------- 03 声纹卡 ---------- */
+
+function buildCards(){
+  const host = $('#cards');
+  host.innerHTML = '';
+  if (!state.cards.length){
+    host.innerHTML = '<div class="empty" style="grid-column:1/-1">还没有声纹卡。用上面的按钮登记一张，或点「恢复内置三张卡」。</div>';
+    renderScores();
+    return;
+  }
+  state.cards.forEach(function(card, i){
+    const el = document.createElement('div');
+    el.className = 'vcard';
+    el.innerHTML =
+      '<div class="vh">' +
+        '<span class="vn"><i class="dot" style="background:' + CARD_COLORS[i % 3] + '"></i>' + card.name + '</span>' +
+        '<button class="btn sm" data-del="' + i + '">✕</button>' +
+      '</div>' +
+      '<canvas class="cv" style="height:86px"></canvas>' +
+      '<div class="vmeta">F0 ' + (card.f0 ? card.f0.toFixed(0) + ' Hz' : '—') +
+        ' · 有效帧 ' + card.nVoiced + '</div>';
+    host.appendChild(el);
+    drawVector(el.querySelector('canvas'), card.feat.vec, CARD_COLORS[i % 3]);
+    el.querySelector('[data-del]').addEventListener('click', function(){
+      state.cards.splice(i, 1);
+      buildCards();
+    });
+  });
+  renderScores();
+}
+
+function enrollCurrent(name){
+  if (!state.current){
+    alert('先加载一段样本（内置样例或录音）。');
+    return;
+  }
+  const an = state.current.an;
+  state.cards.push({
+    name: name,
+    feat: an.feat,
+    f0: an.f0Median,
+    nVoiced: an.feat.nVoiced
+  });
+  if (state.cards.length > 3) state.cards.shift();
+  buildCards();
+}
+
+function restoreCards(){
+  state.cards = [0, 1, 2].map(function(i){
+    const clip = synthesizeVoice(i, 1 + (i * 3) % 5, { seconds: 1.6 });
+    const an = analyze(clip);
+    return {
+      name: '内置 ' + VOICE_PRESETS[i].id + ' · ' + VOICE_PRESETS[i].name,
+      feat: an.feat,
+      f0: an.f0Median,
+      nVoiced: an.feat.nVoiced
+    };
+  });
+  buildCards();
+}
+
+/* ---------- 04 比对 ---------- */
+
+/* 用页面内的合成嗓音现场标定：本人距离分布 vs 冒充距离分布 */
+function buildCalibration(){
+  const clips = [];
+  for (let v = 0; v < 3; v++){
+    for (let s = 0; s < 5; s++){
+      const clip = synthesizeVoice(v, s + 1, { seconds: 1.4, channel: true, jitter: 3 });
+      const an = analyze(clip);
+      clips.push({ voice: v, feat: an.feat.vec });
+    }
+  }
+  /* 每维 z-score，让欧氏距离可比 */
+  const dim = 24;
+  const mean = new Float64Array(dim);
+  const std = new Float64Array(dim);
+  clips.forEach(function(c){
+    for (let d = 0; d < dim; d++) mean[d] += c.feat[d] / clips.length;
+  });
+  clips.forEach(function(c){
+    for (let d = 0; d < dim; d++){
+      const df = c.feat[d] - mean[d];
+      std[d] += df * df / clips.length;
+    }
+  });
+  for (let d = 0; d < dim; d++) std[d] = Math.max(1e-6, Math.sqrt(std[d]));
+
+  const z = function(vec){
+    const out = new Float64Array(dim);
+    for (let d = 0; d < dim; d++) out[d] = (vec[d] - mean[d]) / std[d];
+    return out;
+  };
+
+  const cached = clips.map(function(c){ return z(c.feat); });
+  const genuine = [], impostor = [];
+  for (let i = 0; i < clips.length; i++){
+    for (let j = i + 1; j < clips.length; j++){
+      const d = euclid(cached[i], cached[j]);
+      if (clips[i].voice === clips[j].voice) genuine.push(d);
+      else impostor.push(d);
+    }
+  }
+  genuine.sort(function(a, b){ return a - b; });
+  impostor.sort(function(a, b){ return a - b; });
+
+  const gMean = avg(genuine), iMean = avg(impostor);
+  /* 距离 → 相似度：完全相同的两段是 100，冒充者的平均分落在 20 附近 */
+  const dRef = Math.max(1e-6, iMean / 0.8);
+
+  state.demo = {
+    mean: mean,
+    std: std,
+    z: z,
+    genuine: genuine,
+    impostor: impostor,
+    gMean: gMean,
+    iMean: iMean,
+    score: function(dist){
+      return Math.max(0, Math.min(100, 100 * (1 - dist / dRef)));
+    }
+  };
+
+  /* 分数化，供曲线使用 */
+  state.demo.genuineScores = genuine.map(state.demo.score);
+  state.demo.impostorScores = impostor.map(state.demo.score);
+
+  renderDet();
+}
+
+function avg(arr){
+  let s = 0;
+  for (let i = 0; i < arr.length; i++) s += arr[i];
+  return arr.length ? s / arr.length : 0;
+}
+
+function scoreAgainstProbe(probeFeat){
+  if (!state.demo) return [];
+  const pz = state.demo.z(probeFeat.vec);
+  return state.cards.map(function(card){
+    const cz = state.demo.z(card.feat.vec);
+    const d = euclid(pz, cz);
+    return { card: card, dist: d, score: state.demo.score(d) };
+  }).sort(function(a, b){ return b.score - a.score; });
+}
+
+function renderScores(){
+  const host = $('#scoreBars');
+  if (!state.test || !state.cards.length || !state.demo){
+    host.innerHTML = '<p class="hint" style="margin:0">先准备待测声音与声纹卡。</p>';
+    $('#verdict').textContent = state.demo ? '等待待测声音…' : '正在标定…';
+    $('#verdict').className = 'verdict';
+    return;
+  }
+  const results = scoreAgainstProbe(state.test.an.feat);
+  host.innerHTML = '';
+  results.forEach(function(r){
+    const pass = r.score >= state.threshold;
+    const row = document.createElement('div');
+    row.className = 'bar-row';
+    row.innerHTML =
+      '<span class="bar-name">' +
+        '<i class="dot" style="background:' + (pass ? COLOR.acc : '#3b4c56') + '"></i>' +
+        r.card.name + '</span>' +
+      '<span class="bar-track"><i class="bar-fill" style="background:' +
+        (pass ? 'linear-gradient(90deg,' + COLOR.acc + ',#b6f5dd)' : '#4a5c66') +
+        '"></i></span>' +
+      '<span class="bar-val">' + r.score.toFixed(1) + '</span>';
+    host.appendChild(row);
+    requestAnimationFrame(function(){
+      row.querySelector('.bar-fill').style.width = Math.max(0, Math.min(100, r.score)) + '%';
+    });
+  });
+
+  const top = results[0];
+  const v = $('#verdict');
+  if (top && top.score >= state.threshold){
+    v.className = 'verdict ok';
+    v.innerHTML = '判定：<b>就是 ' + top.card.name + '</b>　相似度 ' +
+      top.score.toFixed(1) + ' ≥ 阈值 ' + state.threshold;
+  } else {
+    v.className = 'verdict no';
+    v.innerHTML = '判定：<b>认不出这个人</b>　最高分只有 ' +
+      (top ? top.score.toFixed(1) : '—') + ' &lt; 阈值 ' + state.threshold +
+      '。<br><span style="opacity:.8;font-size:13px">这就是「误拒」—— 系统把你挡在了门外。</span>';
+  }
+}
+
+/* 错误率曲线 */
+function renderDet(){
+  const cv = $('#cvDet');
+  if (!state.demo){ return; }
+  const size = fitCanvas(cv, 260);
+  const ctx = size.ctx, w = size.w, h = size.h;
+  const padL = 42, padR = 18, padT = 46, padB = 30;
+  const gw = w - padL - padR, gh = h - padT - padB;
+
+  const gS = state.demo.genuineScores;
+  const iS = state.demo.impostorScores;
+  const thr = state.threshold;
+
+  const xOf = function(t){ return padL + t / 100 * gw; };
+  const yOf = function(r){ return padT + (1 - r) * gh; };
+
+  drawGrid(ctx, w, h, 10, 4);
+  ctx.save();
+  ctx.translate(padL, 0);
+
+  /* 分数分布小条 */
+  const stripY = 16, stripH = 14;
+  ctx.fillStyle = 'rgba(150,200,220,.10)';
+  ctx.fillRect(0, stripY, gw, stripH * 2 + 6);
+  const drawDots = function(arr, y, color){
+    ctx.fillStyle = color;
+    for (let i = 0; i < arr.length; i++){
+      const x = arr[i] / 100 * gw;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+  drawDots(state.demo.genuineScores, stripY + 5, 'rgba(86,224,192,.85)');
+  drawDots(state.demo.impostorScores, stripY + stripH + 11, 'rgba(255,107,138,.85)');
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.fillStyle = 'rgba(86,224,192,.85)';
+  ctx.fillText('本人', -34, stripY + 9);
+  ctx.fillStyle = 'rgba(255,107,138,.85)';
+  ctx.fillText('冒充', -34, stripY + stripH + 15);
+  ctx.restore();
+
+  /* 曲线 */
+  const curve = function(values, color){
+    ctx.beginPath();
+    for (let t = 0; t <= 100; t++){
+      let c = 0;
+      for (let i = 0; i < values.length; i++) if (values[i] >= t) c++;
+      const r = values.length ? c / values.length : 0;
+      const x = xOf(t), y = yOf(r);
+      if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  };
+  const frr = function(t){
+    let c = 0;
+    for (let i = 0; i < gS.length; i++) if (gS[i] < t) c++;
+    return gS.length ? c / gS.length : 0;
+  };
+  curve(iS, 'rgba(255,107,138,.9)');   /* 误认率：冒充者被放进来 */
+  curve(gS, 'rgba(86,224,192,.9)');    /* 误拒率：本人被挡住 + 需要翻转 */
+
+  /* 阈值竖线 */
+  ctx.strokeStyle = 'rgba(255,255,255,.55)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(xOf(thr), padT);
+  ctx.lineTo(xOf(thr), padT + gh);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const f = frr(thr);
+  let fa = 0;
+  for (let i = 0; i < iS.length; i++) if (iS[i] >= thr) fa++;
+  fa = iS.length ? fa / iS.length : 0;
+
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  ctx.font = '600 11px ui-monospace,monospace';
+  ctx.fillText('FRR ' + (f * 100).toFixed(0) + '%', xOf(thr) + 6, padT + 12);
+  ctx.fillStyle = 'rgba(255,107,138,.95)';
+  ctx.fillText('FAR ' + (fa * 100).toFixed(0) + '%', xOf(thr) + 6, padT + 26);
+
+  /* 坐标轴 */
+  ctx.fillStyle = 'rgba(95,116,128,.95)';
+  ctx.font = '10px ui-monospace,monospace';
+  ctx.textAlign = 'center';
+  for (let t = 0; t <= 100; t += 20){
+    ctx.fillText(String(t), xOf(t), padT + gh + 15);
+  }
+  ctx.fillText('判决阈值 →', padL + gw / 2, padT + gh + 30);
+  ctx.textAlign = 'right';
+  for (let r = 0; r <= 1; r += 0.25){
+    ctx.fillText((r * 100).toFixed(0) + '%', padL - 6, yOf(r) + 3);
+  }
+  ctx.textAlign = 'left';
+
+  /* EER */
+  const eer = computeEer(gS, iS);
+  $('#eerLabel').textContent = 'EER ≈ ' + (eer * 100).toFixed(1) + '%  ·  本人 ' + gS.length +
+    ' 对 / 冒充 ' + iS.length + ' 对';
+  ctx.strokeStyle = 'rgba(255,180,84,.8)';
+  ctx.beginPath();
+  ctx.arc(xOf(eer * 100), yOf(eer), 3.4, 0, Math.PI * 2);
+  ctx.stroke();
+}
+
+function computeEer(gS, iS){
+  let best = 0, bestGap = Infinity;
+  for (let t = 0; t <= 100; t++){
+    let fa = 0, fr = 0;
+    for (let i = 0; i < iS.length; i++) if (iS[i] >= t) fa++;
+    for (let i = 0; i < gS.length; i++) if (gS[i] < t) fr++;
+    const far = iS.length ? fa / iS.length : 0;
+    const frr = gS.length ? fr / gS.length : 0;
+    const gap = Math.abs(far - frr);
+    if (gap < bestGap){ bestGap = gap; best = (far + frr) / 2; }
+  }
+  return best;
+}
+
+/* 分数 → 验证曲线的引擎：确定性但视觉上像真的统计量 */
+
+/* ---------- 05 三个实验 ---------- */
+
+function readyForExperiments(){
+  if (!state.current){
+    const clip = synthesizeVoice(0, 2, { seconds: 1.6 });
+    setCurrent(clip, '内置样例 A · 低音 A');
+  }
+  return state.current;
+}
+
+function runShift(){
+  const cur = readyForExperiments();
+  const up = resampleLinear(cur.samples, 0.92);   /* 变慢变低沉 */
+  const anUp = analyze(up);
+  const s = compare(cur.an.feat, anUp.feat);
+  const thr = state.threshold;
+  drawExpPair($('#cvShift'), cur.samples, up);
+  $('#outShift').innerHTML =
+    '同一段录音，只把速度放慢 8%：相似度 <b>' + s.toFixed(1) + '</b>。' +
+    '按当前阈值 ' + thr + '，系统会判成「' + (s >= thr ? '同一个人' : '陌生人') + '」。<br>' +
+    '音高和共振峰被一起拉低了 —— 机器读到的「声道长度」变了，它并不知道你只是慢了半拍。';
+}
+
+function runTone(){
+  const normal  = synthesizeVoice(1, 1, { seconds: 1.5 });
+  const reRec   = synthesizeVoice(1, 2, { seconds: 1.5 });   /* 同一个人另录一段 */
+  const shout   = synthesizeVoice(1, 1, { seconds: 1.5, shout: true });
+  const whisper = synthesizeVoice(1, 1, { seconds: 1.5, whisper: true });
+  const nA = analyze(normal), sA = analyze(shout), wA = analyze(whisper);
+  const base = compare(nA.feat, analyze(reRec).feat);
+  const s1 = compare(nA.feat, sA.feat);
+  const s2 = compare(nA.feat, wA.feat);
+  drawExpPair($('#cvTone'), normal, shout);
+  $('#outTone').innerHTML =
+    '基准（同一个人另录一段）：<b>' + base.toFixed(1) + '</b>；喊出来：<b>' + s1.toFixed(1) +
+    '</b>；耳语：<b>' + s2.toFixed(1) + '</b>。<br>' +
+    (Math.min(s1, s2) < base - 15
+      ? '掉的不是一点点。音量、音高、发声方式一变，那 24 个统计量就跟着变。耳语尤其致命 —— 没有基频，只剩噪声被声道塑形。'
+      : '有下降，但没跌到基准以下太多 —— 这一组嗓音的声纹还算稳。');
+}
+
+function runDur(){
+  const long  = synthesizeVoice(2, 3, { seconds: 1.6 });
+  const short = synthesizeVoice(2, 3, { seconds: 0.4 });
+  const ref   = synthesizeVoice(2, 6, { seconds: 1.6 });   /* 参照：同一个人另一次录音 */
+  const rA = analyze(ref), lA = analyze(long), sA = analyze(short);
+  const sLong  = compare(rA.feat, lA.feat);
+  const sShort = compare(rA.feat, sA.feat);
+  drawExpPair($('#cvDur'), long, short);
+  $('#outDur').innerHTML =
+    '同一个人、两段 1.6 秒录音，相似度 <b>' + sLong.toFixed(1) + '</b>；' +
+    '把其中一段砍到 0.4 秒，掉到 <b>' + sShort.toFixed(1) + '</b>。<br>' +
+    '内容一模一样，只是统计的帧数少了 4 倍。短语音只够说两三个字，' +
+    '所以银行电话核验会要求你念满一整句。';
+}
+
+/* 简化的二样本相似度：用当前标定把距离换成 0-100 */
+function compare(featA, featB){
+  if (!state.demo){
+    const d = euclid(featA.vec, featB.vec);
+    return Math.max(0, 100 - d * 1.2);
+  }
+  const a = state.demo.z(featA.vec);
+  const b = state.demo.z(featB.vec);
+  return state.demo.score(euclid(a, b));
+}
+
+function drawExpPair(cv, a, b){
+  const size = fitCanvas(cv, 96);
+  const ctx = size.ctx, w = size.w, h = size.h;
+  drawGrid(ctx, w, h, 8, 2);
+  const draw = function(samples, y0, color){
+    const mid = y0;
+    const step = Math.max(1, Math.floor(samples.length / w));
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    for (let x = 0; x < w; x++){
+      let lo = 0, hi = 0;
+      const i0 = x * step;
+      for (let i = 0; i < step; i++){
+        const v = samples[i0 + i] || 0;
+        if (v < lo) lo = v;
+        if (v > hi) hi = v;
+      }
+      ctx.moveTo(x + 0.5, mid - hi * (h / 4 - 3));
+      ctx.lineTo(x + 0.5, mid - lo * (h / 4 - 3));
+    }
+    ctx.stroke();
+  };
+  draw(a, h * 0.27, 'rgba(86,224,192,.85)');
+  draw(b, h * 0.75, 'rgba(122,168,255,.85)');
+}
+
+/* ---------- 启动 ---------- */
+
+function boot(){
+  buildQuiz();
+  restoreCards();            /* 启动就有三张卡，第 4 节可以立刻玩 */
+
+  /* 2 秒后标定，避免拖慢首屏 */
+  setTimeout(function(){
+    buildCalibration();
+    renderScores();
+  }, 60);
+
+  /* 样例 / 录音 */
+  $$('[data-sample]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      const i = Number(btn.dataset.sample);
+      if (state.demo) loadSample(i, false);
+      else setCurrent(synthesizeVoice(i, 1 + (i * 3) % 5, { seconds: 1.6 }),
+        '内置样例 ' + VOICE_PRESETS[i].id + ' · ' + VOICE_PRESETS[i].name);
+      btn.blur();
+    });
+  });
+
+  bindRecorder('btnRec2', 'recRow2', 'recState2', 'recBar2', function(samples){
+    const dur = (samples.length / SR).toFixed(2);
+    setCurrent(samples, '麦克风录音 · ' + dur + ' s');
+    $$('[data-sample]').forEach(function(b){ b.blur(); });
+  });
+
+  $('#fileInput').addEventListener('change', function(e){
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    f.arrayBuffer().then(function(ab){
+      return getCtx().decodeAudioData(ab);
+    }).then(function(buf){
+      return toMono16k(buf);
+    }).then(function(samples){
+      setCurrent(samples, '上传 · ' + f.name);
+    }).catch(function(){
+      alert('这个音频文件解码失败，换一个试试。');
+    });
+  });
+
+  /* 帧选择 */
+  const specCv = $('#cvSpec');
+  specCv.addEventListener('click', function(e){
+    if (!state.current) return;
+    const rect = specCv.getBoundingClientRect();
+    const padL = 40;
+    const gw = rect.width - padL;
+    const x = (e.clientX - rect.left - padL) / gw;
+    const an = state.current.an;
+    state.selFrame = Math.max(0, Math.min(an.nFrames - 1, Math.floor(x * an.nFrames)));
+    drawSpectrogram(specCv, an, state.selFrame);
+    drawMel($('#cvMel'), an, state.selFrame);
+    drawFrameSpectrum($('#cvFrame'), an, state.selFrame);
+    drawMfcc($('#cvMfcc'), an, state.selFrame);
+    $('#frameLabel').textContent = '帧 ' + state.selFrame +
+      ' · ' + (state.selFrame * an.hopLen / SR * 1000).toFixed(0) + ' ms';
+  });
+
+  /* 声纹卡 */
+  $('#btnEnroll').addEventListener('click', function(){
+    const name = prompt('给这张声纹卡起个名字', '我的声音');
+    if (name === null) return;
+    enrollCurrent((name || '未命名').slice(0, 18));
+  });
+  $('#btnRestore').addEventListener('click', restoreCards);
+  $('#btnClearCards').addEventListener('click', function(){
+    state.cards = [];
+    buildCards();
+  });
+
+  /* 比对 */
+  $$('[data-test]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      loadSample(Number(btn.dataset.test), true);
+    });
+  });
+  bindRecorder('btnRec4', 'recRow4', 'recState4', 'recBar4', function(samples){
+    state.test = { samples: samples, label: '新的录音', an: analyze(samples) };
+    $('#testName').textContent = '新的录音 · ' + (samples.length / SR).toFixed(2) + ' s';
+    renderScores();
+  });
+
+  const thr = $('#thr');
+  thr.addEventListener('input', function(){
+    state.threshold = Number(thr.value);
+    $('#thrVal').textContent = String(state.threshold);
+    renderScores();
+    renderDet();
+  });
+
+  $('#runShift').addEventListener('click', runShift);
+  $('#runTone').addEventListener('click', runTone);
+  $('#runDur').addEventListener('click', runDur);
+
+  /* 首屏装饰波形 */
+  drawHeroWave();
+
+  /* 滚动出现 */
+  const io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  }, { threshold: 0.08 });
+  $$('.reveal').forEach(function(el){ io.observe(el); });
+
+  /* 尺寸变化重绘 */
+  let rt = 0;
+  window.addEventListener('resize', function(){
+    clearTimeout(rt);
+    rt = setTimeout(function(){
+      drawHeroWave();
+      renderSpecimen();
+      buildCards();
+      renderDet();
+    }, 180);
+  });
+
+  /* 默认加载一个样本，页面一进来就有东西看 */
+  setTimeout(function(){
+    setCurrent(synthesizeVoice(0, 2, { seconds: 1.6 }), '内置样例 A · 低音 A');
+    const testClip = synthesizeVoice(1, 1, { seconds: 1.5 });
+    state.test = { samples: testClip, label: '样例 B', an: analyze(testClip) };
+    $('#testName').textContent = '样例 B';
+    renderScores();
+  }, 30);
+}
+
+function drawHeroWave(){
+  const cv = $('#cvHero');
+  if (!cv) return;
+  const size = fitCanvas(cv, 96);
+  const ctx = size.ctx, w = size.w, h = size.h;
+  const clip = synthesizeVoice(2, 2, { seconds: 2.0 });
+  const mid = h / 2;
+  const step = Math.max(1, Math.floor(clip.length / w));
+  ctx.beginPath();
+  ctx.strokeStyle = 'rgba(86,224,192,.45)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < w; x++){
+    const i0 = x * step;
+    let lo = 0, hi = 0;
+    for (let i = 0; i < step; i++){
+      const v = clip[i0 + i] || 0;
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    ctx.moveTo(x + 0.5, mid - hi * (mid - 8));
+    ctx.lineTo(x + 0.5, mid - lo * (mid - 8));
+  }
+  ctx.stroke();
+
+  /* 底部渐变遮罩 */
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, 'rgba(5,8,11,0)');
+  g.addColorStop(1, 'rgba(5,8,11,.95)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+}
+
+if (document.readyState === 'loading'){
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
 </script>
 </body>
 </html>
